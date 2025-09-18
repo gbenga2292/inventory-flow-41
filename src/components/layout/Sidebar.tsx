@@ -1,0 +1,92 @@
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { 
+  LayoutDashboard, 
+  Package, 
+  Plus, 
+  FileText, 
+  ShoppingCart, 
+  Settings,
+  MapPin,
+  PlusCircle
+} from "lucide-react";
+
+interface SidebarProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+  const menuItems = [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: LayoutDashboard
+    },
+    {
+      id: "assets",
+      label: "Asset Inventory",
+      icon: Package
+    },
+    {
+      id: "add-asset",
+      label: "Add Asset",
+      icon: Plus
+    },
+    {
+      id: "create-waybill",
+      label: "Create Waybill",
+      icon: PlusCircle
+    },
+    {
+      id: "waybills",
+      label: "Waybills",
+      icon: FileText
+    },
+    {
+      id: "quick-checkout",
+      label: "Quick Checkout",
+      icon: ShoppingCart
+    },
+    {
+      id: "sites",
+      label: "Sites",
+      icon: MapPin
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      icon: Settings
+    }
+  ];
+
+  return (
+    <div className="w-64 bg-card border-r border-border h-full shadow-soft">
+      <div className="p-6 border-b border-border">
+        <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          Asset Manager
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Inventory & Logistics
+        </p>
+      </div>
+      
+      <nav className="p-4 space-y-2">
+        {menuItems.map((item) => (
+          <Button
+            key={item.id}
+            variant={activeTab === item.id ? "default" : "ghost"}
+            className={cn(
+              "w-full justify-start gap-3 h-11",
+              activeTab === item.id && "bg-gradient-primary shadow-medium"
+            )}
+            onClick={() => onTabChange(item.id)}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </Button>
+        ))}
+      </nav>
+    </div>
+  );
+};
