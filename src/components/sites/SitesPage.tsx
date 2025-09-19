@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Site, Asset, Waybill, WaybillItem } from "@/types/asset";
+import { Site, Asset, Waybill, WaybillItem, Employee } from "@/types/asset";
 import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, RotateCcw, Package } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SiteForm from "./SiteForm";
@@ -14,14 +14,25 @@ interface SitesPageProps {
   sites: Site[];
   assets: Asset[];
   waybills: Waybill[];
+  employees: Employee[];
+  vehicles: string[];
   onAddSite: (site: Site) => void;
   onUpdateSite: (site: Site) => void;
   onDeleteSite: (siteId: string) => void;
   onCreateWaybill: (waybillData: { siteId: string; items: WaybillItem[]; driverName: string; vehicle: string; purpose: string; expectedReturnDate?: Date; }) => void;
+  onCreateReturnWaybill: (waybillData: {
+    siteId: string;
+    returnToSiteId?: string;
+    items: WaybillItem[];
+    driverName: string;
+    vehicle: string;
+    purpose: string;
+    expectedReturnDate?: Date;
+  }) => void;
   onProcessReturn: (returnData: any) => void;
 }
 
-export const SitesPage = ({ sites, assets, waybills, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onProcessReturn }: SitesPageProps) => {
+export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
   const [showForm, setShowForm] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
@@ -175,8 +186,9 @@ export const SitesPage = ({ sites, assets, waybills, onAddSite, onUpdateSite, on
           site={selectedSite}
           sites={sites}
           assets={assets}
-          employees={[]} // Empty since user said don't worry about employees
-          onCreateReturnWaybill={onCreateWaybill}
+          employees={employees}
+          vehicles={vehicles}
+      onCreateReturnWaybill={onCreateReturnWaybill}
           onCancel={() => setShowReturnWaybillForm(false)}
         />
       )}

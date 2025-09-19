@@ -44,6 +44,11 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       icon: FileText
     },
     {
+      id: "returns",
+      label: "Returns",
+      icon: FileText
+    },
+    {
       id: "quick-checkout",
       label: "Quick Checkout",
       icon: ShoppingCart

@@ -38,7 +38,8 @@ interface AssetTableProps {
   onUpdateAsset: (asset: Asset) => void;
 }
 
-type SortField = 'name' | 'quantity' | 'status' | 'service' | 'location' | 'updatedAt';
+type SortField = 'name' | 'quantity' | 'location';
+
 type SortDirection = 'asc' | 'desc';
 
 export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTableProps) => {
@@ -74,11 +75,11 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
       if (aValue === undefined || aValue === null) aValue = '';
       if (bValue === undefined || bValue === null) bValue = '';
 
-      // Special handling for dates
-      if (sortField === 'updatedAt') {
-        aValue = a.updatedAt instanceof Date ? a.updatedAt.getTime() : new Date(a.updatedAt).getTime();
-        bValue = b.updatedAt instanceof Date ? b.updatedAt.getTime() : new Date(b.updatedAt).getTime();
-      }
+      // Removed special handling for 'updatedAt' since it's not in SortField
+      // if (sortField === 'updatedAt') {
+      //   aValue = a.updatedAt instanceof Date ? a.updatedAt.getTime() : new Date(a.updatedAt).getTime();
+      //   bValue = b.updatedAt instanceof Date ? b.updatedAt.getTime() : new Date(b.updatedAt).getTime();
+      // }
 
       // String comparison for text fields
       if (typeof aValue === 'string' && typeof bValue === 'string') {
@@ -246,17 +247,15 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
           <TableHeader>
             <TableRow className="bg-muted/50">
               <SortableHeader field="name">Asset Name</SortableHeader>
-              <TableHead>Description</TableHead>
-              <SortableHeader field="quantity">Quantity</SortableHeader>
-              <TableHead>Unit</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Type</TableHead>
-              <SortableHeader field="location">Location</SortableHeader>
-              <SortableHeader field="service">Service</SortableHeader>
-              <SortableHeader field="status">Status</SortableHeader>
-              <TableHead>Stock Level</TableHead>
-              <SortableHeader field="updatedAt">Updated</SortableHeader>
-              <TableHead className="w-16">Actions</TableHead>
+          <TableHead>Description</TableHead>
+          <SortableHeader field="quantity">Quantity</SortableHeader>
+          <TableHead>Missing</TableHead>
+          <TableHead>Damaged</TableHead>
+          <TableHead>Category</TableHead>
+          <TableHead>Type</TableHead>
+          <SortableHeader field="location">Location</SortableHeader>
+          <TableHead>Stock Level</TableHead>
+          <TableHead className="w-16">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -304,19 +303,35 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                 <TableCell>
                   {editingId === asset.id ? (
                     <Input
-                      value={editingData.unitOfMeasurement || ''}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, unitOfMeasurement: e.target.value }))}
+                      value={editingData.missingCount?.toString() || '0'}
+                      onChange={(e) => setEditingData(prev => ({ ...prev, missingCount: parseInt(e.target.value) || 0 }))}
                       className="h-8 w-20"
+                      type="number"
+                      min={0}
                     />
                   ) : (
-                    asset.unitOfMeasurement
+                    asset.missingCount || 0
                   )}
                 </TableCell>
                 
                 <TableCell>
                   {editingId === asset.id ? (
-                    <Select 
-                      value={editingData.category || asset.category} 
+                    <Input
+                      value={editingData.damagedCount?.toString() || '0'}
+                      onChange={(e) => setEditingData(prev => ({ ...prev, damagedCount: parseInt(e.target.value) || 0 }))}
+                      className="h-8 w-20"
+                      type="number"
+                      min={0}
+                    />
+                  ) : (
+                    asset.damagedCount || 0
+                  )}
+                </TableCell>
+                
+                <TableCell>
+                  {editingId === asset.id ? (
+                    <Select
+                      value={editingData.category || asset.category}
                       onValueChange={(value: any) => setEditingData(prev => ({ ...prev, category: value }))}
                     >
                       <SelectTrigger className="h-8 w-32">
@@ -331,11 +346,11 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                     <Badge variant="outline">{asset.category}</Badge>
                   )}
                 </TableCell>
-                
+
                 <TableCell>
                   {editingId === asset.id ? (
-                    <Select 
-                      value={editingData.type || asset.type} 
+                    <Select
+                      value={editingData.type || asset.type}
                       onValueChange={(value: any) => setEditingData(prev => ({ ...prev, type: value }))}
                     >
                       <SelectTrigger className="h-8 w-32">
@@ -352,7 +367,7 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                     <Badge variant="secondary">{asset.type}</Badge>
                   )}
                 </TableCell>
-                
+
                 <TableCell>
                   {editingId === asset.id ? (
                     <Input
@@ -365,46 +380,8 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                     asset.location || '-'
                   )}
                 </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Input
-                      value={editingData.service || ''}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, service: e.target.value }))}
-                      className="h-8"
-                      placeholder="Service"
-                    />
-                  ) : (
-                    asset.service || '-'
-                  )}
-                </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Select 
-                      value={editingData.status || asset.status || 'active'} 
-                      onValueChange={(value: any) => setEditingData(prev => ({ ...prev, status: value }))}
-                    >
-                      <SelectTrigger className="h-8 w-32">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="damaged">Damaged</SelectItem>
-                        <SelectItem value="missing">Missing</SelectItem>
-                        <SelectItem value="maintenance">Maintenance</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    getStatusBadge(asset.status)
-                  )}
-                </TableCell>
-                
+
                 <TableCell>{getStockBadge(asset.quantity)}</TableCell>
-                
-                <TableCell className="text-sm text-muted-foreground">
-                  {asset.updatedAt instanceof Date ? asset.updatedAt.toLocaleDateString() : new Date(asset.updatedAt).toLocaleDateString()}
-                </TableCell>
                 
                 <TableCell>
                   {editingId === asset.id ? (

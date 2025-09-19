@@ -11,6 +11,8 @@ export interface Asset {
   service?: string; // Service classification for sorting
   status: 'active' | 'damaged' | 'missing' | 'maintenance';
   condition: 'excellent' | 'good' | 'fair' | 'poor';
+  missingCount?: number;
+  damagedCount?: number;
   purchaseDate?: Date;
   cost?: number;
   createdAt: Date;
@@ -27,6 +29,7 @@ export interface Waybill {
   expectedReturnDate?: Date;
   purpose: string;
   status: 'outstanding' | 'return_initiated' | 'return_completed';
+  type: 'waybill' | 'return';
   createdAt: Date;
   updatedAt: Date;
 }

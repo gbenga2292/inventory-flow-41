@@ -9,6 +9,8 @@ import { WaybillDocument } from "@/components/waybills/WaybillDocument";
 import { ReturnForm } from "@/components/waybills/ReturnForm";
 import { SiteWaybills } from "@/components/waybills/SiteWaybills";
 import { ReturnWaybillForm } from "@/components/waybills/ReturnWaybillForm";
+import { ReturnWaybillDocument } from "@/components/waybills/ReturnWaybillDocument";
+import { ReturnProcessingDialog } from "@/components/waybills/ReturnProcessingDialog";
 import { QuickCheckoutForm } from "@/components/checkout/QuickCheckoutForm";
 import { CompanySettings } from "@/components/settings/CompanySettings";
 import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee } from "@/types/asset";
@@ -23,7 +25,9 @@ const Index = () => {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [showWaybillDocument, setShowWaybillDocument] = useState<Waybill | null>(null);
+  const [showReturnWaybillDocument, setShowReturnWaybillDocument] = useState<Waybill | null>(null);
   const [showReturnForm, setShowReturnForm] = useState<Waybill | null>(null);
+  const [processingReturnWaybill, setProcessingReturnWaybill] = useState<Waybill | null>(null);
   const [assets, setAssets] = useState<Asset[]>(() => {
     const saved = localStorage.getItem("assets");
     if (saved) return JSON.parse(saved);
@@ -120,13 +124,47 @@ const Index = () => {
       items: [
         { assetId: "1", assetName: "Industrial Water Pump", quantity: 1, returnedQuantity: 0, status: "outstanding" }
       ],
-      siteId: "",
+      siteId: "site1",
       driverName: "Mike Driver",
       vehicle: "Toyota Hilux - ABC-123D",
       issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
       purpose: "Site delivery",
       status: "outstanding",
+      type: "waybill",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "RB001",
+      items: [
+        { assetId: "2", assetName: "Waterproof Membrane", quantity: 10, returnedQuantity: 0, status: "outstanding" },
+        { assetId: "4", assetName: "Sealant Tubes", quantity: 5, returnedQuantity: 0, status: "outstanding" }
+      ],
+      siteId: "site1",
+      driverName: "Collins",
+      vehicle: "Hiab Reg No (SMK637YF)",
+      issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+      expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+      purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
+      status: "outstanding",
+      type: "return",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "WB002",
+      items: [
+        { assetId: "3", assetName: "Submersible Pump", quantity: 2, returnedQuantity: 0, status: "outstanding" }
+      ],
+      siteId: "site2",
+      driverName: "Jane Smith",
+      vehicle: "Ford Ranger - XYZ-789A",
+      issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+      expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      purpose: "Equipment delivery",
+      status: "outstanding",
+      type: "waybill",
       createdAt: new Date(),
       updatedAt: new Date()
     }
@@ -151,7 +189,38 @@ const Index = () => {
   const [employees, setEmployees] = useState<Employee[]>(() => {
     const saved = localStorage.getItem("employees");
     if (saved) return JSON.parse(saved);
-    return [];
+    return [
+      {
+        id: "emp1",
+        name: "John Doe",
+        role: "Driver",
+        phone: "123-456-7890",
+        email: "john@example.com",
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: "emp2",
+        name: "Jane Smith",
+        role: "Driver",
+        phone: "098-765-4321",
+        email: "jane@example.com",
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: "emp3",
+        name: "Mike Johnson",
+        role: "Manager",
+        phone: "555-123-4567",
+        email: "mike@example.com",
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    ];
   });
 
   const [vehicles, setVehicles] = useState<string[]>(() => {
@@ -266,15 +335,16 @@ const Index = () => {
       id: `WB${Date.now().toString().slice(-6)}`,
       issueDate: waybillData.issueDate || new Date(),
       status: waybillData.status || 'outstanding',
+      type: 'waybill',
       createdAt: new Date(),
       updatedAt: new Date()
     } as Waybill;
 
-    // Update asset quantities
+    // Update asset quantities and siteId
     waybillData.items?.forEach(item => {
       setAssets(prev => prev.map(asset =>
         asset.id === item.assetId
-          ? { ...asset, quantity: asset.quantity - item.quantity, updatedAt: new Date() }
+          ? { ...asset, quantity: asset.quantity - item.quantity, siteId: waybillData.siteId, updatedAt: new Date() }
           : asset
       ));
     });
@@ -298,32 +368,33 @@ const Index = () => {
     purpose: string;
     expectedReturnDate?: Date;
   }) => {
-    const newReturnWaybill: Waybill = {
+    const newReturnWaybill = {
       id: `WB${Date.now().toString().slice(-6)}`,
-      items: waybillData.items,
+      items: waybillData.items as WaybillItem[],
       siteId: waybillData.siteId,
       driverName: waybillData.driverName,
       vehicle: waybillData.vehicle,
       issueDate: new Date(),
       expectedReturnDate: waybillData.expectedReturnDate,
       purpose: waybillData.purpose,
-      status: 'outstanding',
+      status: 'outstanding' as const,
+      type: 'return' as const,
       createdAt: new Date(),
       updatedAt: new Date()
-    };
+    } as Waybill;
 
-    // Update asset quantities by subtracting returned quantities
+    // Update asset quantities by adding returned quantities back to office
     waybillData.items.forEach(item => {
       setAssets(prev => prev.map(asset =>
         asset.id === item.assetId
-          ? { ...asset, quantity: asset.quantity - item.quantity, updatedAt: new Date() }
+          ? { ...asset, quantity: asset.quantity + item.quantity, siteId: undefined, updatedAt: new Date() }
           : asset
       ));
     });
 
     setWaybills(prev => [...prev, newReturnWaybill]);
-    setActiveTab("site-waybills");
-    setSelectedSite(null);
+    setShowReturnWaybillDocument(newReturnWaybill);
+    setActiveTab("returns");
 
     toast({
       title: "Return Waybill Created",
@@ -332,14 +403,42 @@ const Index = () => {
   };
 
   const handleViewWaybill = (waybill: Waybill) => {
-    setShowWaybillDocument(waybill);
+    if (waybill.type === 'return') {
+      setShowReturnWaybillDocument(waybill);
+    } else {
+      setShowWaybillDocument(waybill);
+    }
   };
 
   const handleInitiateReturn = (waybill: Waybill) => {
     setShowReturnForm(waybill);
   };
 
-  const handleProcessReturn = (returnData: Omit<ReturnBill, 'id'>) => {
+  const handleOpenReturnDialog = (returnData: { waybillId: string; items: WaybillItem[] }) => {
+    const waybill = waybills.find(wb => wb.id === returnData.waybillId);
+    if (waybill) {
+      setProcessingReturnWaybill(waybill);
+    }
+  };
+
+  const handleProcessReturn = (returnData: { waybillId: string; items: ReturnItem[] }) => {
+    // Validate that returned quantities do not exceed originally sent quantities
+    for (const returnItem of returnData.items) {
+      const originalWaybill = waybills.find(wb => wb.id === returnData.waybillId);
+      if (!originalWaybill) {
+        // Waybill not found, skip validation
+        continue;
+      }
+      const originalItem = originalWaybill.items.find(item => item.assetId === returnItem.assetId);
+      if (!originalItem) {
+        throw new Error(`Cannot return item with assetId ${returnItem.assetId} that was not sent out.`);
+      }
+      const totalReturned = originalItem.returnedQuantity + returnItem.quantity;
+      if (totalReturned > originalItem.quantity) {
+        throw new Error(`Return quantity for assetId ${returnItem.assetId} exceeds quantity sent out.`);
+      }
+    }
+
     // Update waybill items with returned quantities
     setWaybills(prev => prev.map(waybill => {
       if (waybill.id === returnData.waybillId) {
@@ -369,15 +468,20 @@ const Index = () => {
       return waybill;
     }));
 
-    // Update asset quantities for items in good condition
+    // Update asset quantities and counts based on return condition
     returnData.items.forEach(returnItem => {
-      if (returnItem.condition === 'good') {
-        setAssets(prev => prev.map(asset =>
-          asset.id === returnItem.assetId
-            ? { ...asset, quantity: asset.quantity + returnItem.quantity, updatedAt: new Date() }
-            : asset
-        ));
-      }
+      setAssets(prev => prev.map(asset => {
+        if (asset.id === returnItem.assetId) {
+          if (returnItem.condition === 'good') {
+            return { ...asset, quantity: asset.quantity + returnItem.quantity, updatedAt: new Date() };
+          } else if (returnItem.condition === 'damaged') {
+            return { ...asset, damagedCount: (asset.damagedCount || 0) + returnItem.quantity, updatedAt: new Date() };
+          } else if (returnItem.condition === 'missing') {
+            return { ...asset, missingCount: (asset.missingCount || 0) + returnItem.quantity, updatedAt: new Date() };
+          }
+        }
+        return asset;
+      }));
     });
 
     setShowReturnForm(null);
@@ -454,9 +558,29 @@ const Index = () => {
         />;
       case "waybills":
         return <WaybillList
-          waybills={waybills}
+          waybills={waybills.filter(wb => wb.type === 'waybill')}
           onViewWaybill={handleViewWaybill}
           onInitiateReturn={handleInitiateReturn}
+          onDeleteWaybill={(waybill) => {
+            setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
+            toast({
+              title: "Waybill Deleted",
+              description: `Waybill ${waybill.id} deleted successfully`
+            });
+          }}
+        />;
+      case "returns":
+        return <WaybillList
+          waybills={waybills.filter(wb => wb.type === 'return')}
+          onViewWaybill={handleViewWaybill}
+          onDeleteWaybill={(waybill) => {
+            setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
+            toast({
+              title: "Return Waybill Deleted",
+              description: `Return waybill ${waybill.id} deleted successfully`
+            });
+          }}
+          onProcessReturn={handleOpenReturnDialog}
         />;
       case "site-waybills":
         return <SiteWaybills
@@ -473,7 +597,7 @@ const Index = () => {
             const returnInitiatedWaybill = waybills.find(wb => wb.siteId === site.id && wb.status === 'return_initiated');
             if (returnInitiatedWaybill) {
               setShowReturnForm(returnInitiatedWaybill);
-              setActiveTab("waybills");
+              setActiveTab("returns");
             }
           }}
         />;
@@ -483,9 +607,26 @@ const Index = () => {
           sites={sites}
           assets={assets}
           employees={employees}
+          vehicles={vehicles}
           onCreateReturnWaybill={(waybillData) => {
-            handleCreateWaybill(waybillData);
-            setActiveTab("site-waybills");
+            const newReturnWaybill = {
+              id: `RB${Date.now().toString().slice(-6)}`,
+              items: waybillData.items,
+              siteId: waybillData.siteId,
+              driverName: waybillData.driverName,
+              vehicle: waybillData.vehicle,
+              issueDate: new Date(),
+              expectedReturnDate: waybillData.expectedReturnDate,
+              purpose: waybillData.purpose,
+              status: 'outstanding',
+              type: 'return',
+              createdAt: new Date(),
+              updatedAt: new Date()
+            };
+            setWaybills(prev => [...prev, newReturnWaybill]);
+            setShowReturnWaybillDocument(newReturnWaybill);
+            setShowReturnForm(null);
+            setActiveTab("returns");
             setSelectedSite(null);
           }}
           onCancel={() => {
@@ -514,42 +655,45 @@ const Index = () => {
         );
       case "sites":
         return (
-          <SitesPage
-            sites={sites}
-            assets={assets}
-            waybills={waybills}
-            onAddSite={site => {
-              setSites(prev => {
-                const newSites = [...prev, site];
-                localStorage.setItem("sites", JSON.stringify(newSites));
-                return newSites;
-              });
-            }}
-            onUpdateSite={updatedSite => {
-              setSites(prev => {
-                const newSites = prev.map(site => (site.id === updatedSite.id ? updatedSite : site));
-                localStorage.setItem("sites", JSON.stringify(newSites));
-                return newSites;
-              });
-            }}
-            onDeleteSite={siteId => {
-              setSites(prev => {
-                const newSites = prev.filter(site => site.id !== siteId);
-                localStorage.setItem("sites", JSON.stringify(newSites));
-                return newSites;
-              });
-            }}
-            onCreateWaybill={handleCreateWaybill}
-            onProcessReturn={(returnData) => {
-              // Check if returnData has siteId and waybill items
-              if (returnData && returnData.waybillId) {
-                handleProcessReturn(returnData);
-              } else {
-                // If no returnData, fallback to previous behavior
-                handleProcessReturn(returnData);
-              }
-            }}
-          />
+        <SitesPage
+          sites={sites}
+          assets={assets}
+          waybills={waybills}
+          employees={employees}
+          vehicles={vehicles}
+          onAddSite={site => {
+            setSites(prev => {
+              const newSites = [...prev, site];
+              localStorage.setItem("sites", JSON.stringify(newSites));
+              return newSites;
+            });
+          }}
+          onUpdateSite={updatedSite => {
+            setSites(prev => {
+              const newSites = prev.map(site => (site.id === updatedSite.id ? updatedSite : site));
+              localStorage.setItem("sites", JSON.stringify(newSites));
+              return newSites;
+            });
+          }}
+          onDeleteSite={siteId => {
+            setSites(prev => {
+              const newSites = prev.filter(site => site.id !== siteId);
+              localStorage.setItem("sites", JSON.stringify(newSites));
+              return newSites;
+            });
+          }}
+          onCreateWaybill={handleCreateWaybill}
+          onCreateReturnWaybill={handleCreateReturnWaybill}
+          onProcessReturn={(returnData) => {
+            // Check if returnData has siteId and waybill items
+            if (returnData && returnData.waybillId) {
+              handleProcessReturn(returnData);
+            } else {
+              // If no returnData, fallback to previous behavior
+              handleProcessReturn(returnData);
+            }
+          }}
+        />
         );
       default:
         return <Dashboard assets={assets} waybills={waybills} quickCheckouts={quickCheckouts} />;
@@ -558,7 +702,7 @@ const Index = () => {
 
   // Update handleImport to map imported data to Asset type
   const handleImport = (importedAssets: any[]) => {
-    const mapped = importedAssets.map((item, idx) => ({
+    const mapped: Asset[] = importedAssets.map((item, idx) => ({
       id: Date.now().toString() + idx,
       name: item.name || item.Name || "",
       description: item.description || item.Description || "",
@@ -567,6 +711,8 @@ const Index = () => {
       category: (item.category || item.Category || "dewatering") as 'dewatering' | 'waterproofing',
       type: (item.type || item.Type || "equipment") as 'consumable' | 'non-consumable' | 'tools' | 'equipment',
       location: item.location || item.Location || "",
+      status: 'active' as const,
+      condition: 'good' as const,
       createdAt: new Date(),
       updatedAt: new Date(),
     }));
@@ -593,6 +739,16 @@ const Index = () => {
               Clear All Assets
             </Button>
           </div>
+        )}
+        {processingReturnWaybill && (
+          <ReturnProcessingDialog
+            waybill={processingReturnWaybill}
+            onClose={() => setProcessingReturnWaybill(null)}
+            onSubmit={(returnData) => {
+              setProcessingReturnWaybill(null);
+              handleProcessReturn(returnData);
+            }}
+          />
         )}
 
         {renderContent()}

@@ -13,6 +13,7 @@ interface ReturnWaybillFormProps {
   sites: Site[];
   assets: Asset[];
   employees: Employee[];
+  vehicles: string[];
   onCreateReturnWaybill: (waybillData: {
     siteId: string;
     returnToSiteId?: string;
@@ -30,6 +31,7 @@ export const ReturnWaybillForm = ({
   sites,
   assets,
   employees,
+  vehicles,
   onCreateReturnWaybill,
   onCancel
 }: ReturnWaybillFormProps) => {
@@ -107,7 +109,7 @@ export const ReturnWaybillForm = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
       <Card className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -123,30 +125,40 @@ export const ReturnWaybillForm = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="driver">Driver *</Label>
-                <Select value={driverName} onValueChange={setDriverName}>
-                  <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
-                    <SelectValue placeholder="Select driver" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employees.filter(emp => emp.role === 'driver').map((employee) => (
-                      <SelectItem key={employee.id} value={employee.name}>
-                        {employee.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <select
+                  id="driver"
+                  value={driverName}
+                  onChange={(e) => setDriverName(e.target.value)}
+                  className="w-full border-0 bg-muted/50 focus:bg-background transition-all duration-300 rounded-md p-2"
+                >
+                  <option value="" disabled>
+                    Select driver
+                  </option>
+                  {employees.map((employee) => (
+                    <option key={employee.id} value={employee.name}>
+                      {employee.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="vehicle">Vehicle *</Label>
-                <Input
+                <select
                   id="vehicle"
                   value={vehicle}
                   onChange={(e) => setVehicle(e.target.value)}
-                  placeholder="Enter vehicle details"
-                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                  required
-                />
+                  className="w-full border-0 bg-muted/50 focus:bg-background transition-all duration-300 rounded-md p-2"
+                >
+                  <option value="" disabled>
+                    Select vehicle
+                  </option>
+                  {vehicles.map((vehicleOption, index) => (
+                    <option key={index} value={vehicleOption}>
+                      {vehicleOption}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -248,13 +260,23 @@ export const ReturnWaybillForm = ({
             {selectedItems.length > 0 && (
               <div className="p-4 bg-primary/5 rounded-lg">
                 <h4 className="font-medium mb-2">Return Summary</h4>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {selectedItems.map((item) => {
                     const asset = siteAssets.find(a => a.id === item.assetId);
                     return (
-                      <div key={item.assetId} className="flex justify-between text-sm">
+                      <div key={item.assetId} className="flex justify-between items-center text-sm">
                         <span>{asset?.name}</span>
-                        <span>{item.quantity} {asset?.unitOfMeasurement}</span>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            min="1"
+                            max={asset?.quantity}
+                            value={item.quantity}
+                            onChange={(e) => handleQuantityChange(item.assetId, parseInt(e.target.value) || 0)}
+                            className="w-16 text-center border-0 bg-background focus:bg-background"
+                          />
+                          <span>{asset?.unitOfMeasurement}</span>
+                        </div>
                       </div>
                     );
                   })}

@@ -113,15 +113,6 @@ export const SiteWaybills = ({
                     <FileText className="h-4 w-4 mr-2" />
                     Prepare Return Waybill
                   </Button>
-                  <Button
-                    onClick={() => onProcessReturn(site)}
-                    variant="outline"
-                    className="flex-1 hover:scale-105 transition-all duration-300"
-                    disabled={returnInitiatedWaybills.length === 0}
-                  >
-                    <RotateCcw className="h-4 w-4 mr-2" />
-                    Process Return ({returnInitiatedWaybills.length})
-                  </Button>
                 </div>
 
                 {/* Recent Waybills */}

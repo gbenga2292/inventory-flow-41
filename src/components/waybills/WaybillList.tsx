@@ -4,15 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Waybill } from "@/types/asset";
-import { Search, Eye, RotateCcw, FileText } from "lucide-react";
+import { Search, Eye, RotateCcw, FileText, Trash2 } from "lucide-react";
 
 interface WaybillListProps {
   waybills: Waybill[];
   onViewWaybill: (waybill: Waybill) => void;
-  onInitiateReturn: (waybill: Waybill) => void;
+  onInitiateReturn?: (waybill: Waybill) => void;
+  onProcessReturn?: (returnData: any) => void;
+  onDeleteWaybill?: (waybill: Waybill) => void;
 }
 
-export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn }: WaybillListProps) => {
+export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill }: WaybillListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -73,6 +75,7 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn }: Waybi
                   <div className="flex items-center gap-3 mb-2">
                     <FileText className="h-5 w-5 text-primary" />
                     <h3 className="text-lg font-semibold">Waybill {waybill.id}</h3>
+                    <Badge variant="secondary" className="capitalize">{waybill.type}</Badge>
                     {getStatusBadge(waybill.status)}
                   </div>
                   
@@ -122,14 +125,35 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn }: Waybi
                     <Eye className="h-4 w-4" />
                     View Document
                   </Button>
-                  
-                  {waybill.status === 'outstanding' && (
+
+                  {waybill.type === 'return' && waybill.status === 'outstanding' && onProcessReturn && (
+                    <Button
+                      onClick={() => onProcessReturn({ waybillId: waybill.id, items: waybill.items })}
+                      className="gap-2 bg-gradient-primary"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Process Return
+                    </Button>
+                  )}
+
+                  {false && waybill.type === 'waybill' && waybill.status === 'outstanding' && onInitiateReturn && (
                     <Button
                       onClick={() => onInitiateReturn(waybill)}
                       className="gap-2 bg-gradient-primary"
                     >
                       <RotateCcw className="h-4 w-4" />
                       Process Return
+                    </Button>
+                  )}
+
+                  {onDeleteWaybill && (
+                    <Button
+                      onClick={() => onDeleteWaybill(waybill)}
+                      variant="destructive"
+                      className="gap-2"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete
                     </Button>
                   )}
                 </div>

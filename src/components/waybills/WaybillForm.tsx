@@ -54,14 +54,16 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
     }));
   };
 
-  const handleRemoveItem = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      items: prev.items.filter((_, i) => i !== index)
-    }));
+  // Prevent adding duplicate assets in items
+  const isAssetAlreadyAdded = (assetId: string) => {
+    return formData.items.some(item => item.assetId === assetId);
   };
 
   const handleItemChange = (index: number, field: keyof WaybillItem, value: any) => {
+    if (field === 'assetId' && isAssetAlreadyAdded(value)) {
+      alert('This asset has already been added.');
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       items: prev.items.map((item, i) => {
@@ -79,6 +81,13 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
         }
         return item;
       })
+    }));
+  };
+
+  const handleRemoveItem = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index)
     }));
   };
 
@@ -283,7 +292,7 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
                                   <SelectValue placeholder="Select asset" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {availableAssets.map((asset) => (
+                                  {availableAssets.filter(asset => !formData.items.some(item => item.assetId === asset.id)).map((asset) => (
                                     <SelectItem key={asset.id} value={asset.id}>
                                       {asset.name} (Available: {asset.quantity} {asset.unitOfMeasurement})
                                     </SelectItem>

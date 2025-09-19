@@ -59,7 +59,7 @@ export const ReturnForm = ({ waybill, onSubmit, onClose }: ReturnFormProps) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
       <Card className="max-w-3xl w-full">
         <CardHeader>
           <CardTitle>Process Return for Waybill {waybill.id}</CardTitle>
@@ -120,9 +120,9 @@ export const ReturnForm = ({ waybill, onSubmit, onClose }: ReturnFormProps) => {
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-gradient-primary">
+              {/* <Button type="submit" className="bg-gradient-primary">
                 Process Return
-              </Button>
+              </Button> */}
             </div>
           </form>
         </CardContent>
