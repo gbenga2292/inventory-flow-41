@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Dashboard } from "@/components/dashboard/Dashboard";
-import { AssetList } from "@/components/assets/AssetList";
+import { AssetTable } from "@/components/assets/AssetTable";
 import { AddAssetForm } from "@/components/assets/AddAssetForm";
 import { WaybillList } from "@/components/waybills/WaybillList";
 import { WaybillForm } from "@/components/waybills/WaybillForm";
@@ -38,6 +38,10 @@ const Index = () => {
         type: "equipment",
         location: "Warehouse A",
         siteId: "site1",
+        service: "Pumping",
+        status: "active",
+        condition: "good",
+        cost: 1500,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -51,6 +55,10 @@ const Index = () => {
         type: "consumable",
         location: "Storage Room B",
         siteId: "site1",
+        service: "Sealing",
+        status: "active",
+        condition: "excellent",
+        cost: 25,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -63,6 +71,9 @@ const Index = () => {
         category: "dewatering",
         type: "equipment",
         location: "Warehouse A",
+        service: "Pumping",
+        status: "missing",
+        condition: "good",
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -76,6 +87,10 @@ const Index = () => {
         type: "consumable",
         location: "Storage Room B",
         siteId: "site2",
+        service: "Sealing",
+        status: "active",
+        condition: "good",
+        cost: 15,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -89,6 +104,10 @@ const Index = () => {
         type: "equipment",
         location: "Equipment Yard",
         siteId: "site2",
+        service: "Mixing",
+        status: "maintenance",
+        condition: "fair",
+        cost: 2500,
         createdAt: new Date(),
         updatedAt: new Date()
       }
@@ -211,6 +230,8 @@ const Index = () => {
     const newAsset: Asset = {
       ...assetData,
       id: Date.now().toString(),
+      status: assetData.status || 'active',
+      condition: assetData.condition || 'good',
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -410,10 +431,15 @@ const Index = () => {
       case "dashboard":
         return <Dashboard assets={assets} waybills={waybills} quickCheckouts={quickCheckouts} />;
       case "assets":
-        return <AssetList
+        return <AssetTable
           assets={assets}
           onEdit={handleEditAsset}
           onDelete={handleDeleteAsset}
+          onUpdateAsset={(updatedAsset) => {
+            setAssets(prev =>
+              prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset))
+            );
+          }}
         />;
       case "add-asset":
         return <AddAssetForm onAddAsset={handleAddAsset} sites={sites} />;
@@ -556,7 +582,7 @@ const Index = () => {
         {isAssetInventoryTab && (
           <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
             <div className="flex gap-4 w-full md:w-auto">
-              <BulkImportAssets onImport={handleImport} />
+              <BulkImportAssets onImport={handleBulkImport} />
               <InventoryReport assets={assets} />
             </div>
             <Button
