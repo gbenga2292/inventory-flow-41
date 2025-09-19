@@ -212,7 +212,7 @@ export const AssetList = ({ assets, onEdit, onDelete }: AssetListProps) => {
 
               {/* Updated Date */}
               <div className="text-xs text-muted-foreground">
-                Updated: {asset.updatedAt.toLocaleDateString()}
+                Updated: {asset.updatedAt instanceof Date ? asset.updatedAt.toLocaleDateString() : new Date(asset.updatedAt).toLocaleDateString()}
               </div>
             </CardContent>
           </Card>

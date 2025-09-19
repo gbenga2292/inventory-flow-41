@@ -222,8 +222,12 @@ const Index = () => {
   const handleDeleteAsset = (asset: Asset) => setDeletingAsset(asset);
 
   const handleSaveAsset = (updatedAsset: Asset) => {
+    const assetWithUpdatedDate = {
+      ...updatedAsset,
+      updatedAt: new Date()
+    };
     setAssets(prev =>
-      prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset))
+      prev.map(asset => (asset.id === updatedAsset.id ? assetWithUpdatedDate : asset))
     );
     setEditingAsset(null);
   };
@@ -246,7 +250,7 @@ const Index = () => {
     } as Waybill;
 
     // Update asset quantities
-    waybillData.items.forEach(item => {
+    waybillData.items?.forEach(item => {
       setAssets(prev => prev.map(asset =>
         asset.id === item.assetId
           ? { ...asset, quantity: asset.quantity - item.quantity, updatedAt: new Date() }
