@@ -69,7 +69,7 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     <div className="w-64 bg-card border-r border-border h-full shadow-soft">
       <div className="p-6 border-b border-border">
         <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Asset Manager
+          DCEL Asset Manager
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Inventory & Logistics

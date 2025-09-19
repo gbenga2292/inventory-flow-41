@@ -2,15 +2,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Waybill } from "@/types/asset";
-import { FileText, Printer, Calendar, User, Truck } from "lucide-react";
+import { Waybill, Site } from "@/types/asset";
+import { FileText, Printer, Calendar, User, Truck, MapPin } from "lucide-react";
 
 interface WaybillDocumentProps {
   waybill: Waybill;
+  sites: Site[];
   onClose: () => void;
 }
 
-export const WaybillDocument = ({ waybill, onClose }: WaybillDocumentProps) => {
+export const WaybillDocument = ({ waybill, sites, onClose }: WaybillDocumentProps) => {
   const handlePrint = () => {
     window.print();
   };
@@ -35,16 +36,24 @@ export const WaybillDocument = ({ waybill, onClose }: WaybillDocumentProps) => {
               <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
                 <FileText className="h-5 w-5 text-white" />
               </div>
-              <div>
-                <DialogTitle className="text-2xl">Waybill {waybill.id}</DialogTitle>
-                <div className="flex items-center gap-2 mt-1">
-                  {getStatusBadge(waybill.status)}
-                  <span className="text-sm text-muted-foreground">
-                    Created: {waybill.createdAt.toLocaleDateString()}
-                  </span>
+                <div>
+                  <DialogTitle className="text-2xl">Waybill {waybill.id}</DialogTitle>
+                  <div className="flex items-center gap-2 mt-1">
+                    {getStatusBadge(waybill.status)}
+                    <span className="text-sm text-muted-foreground">
+                      Created: {waybill.createdAt.toLocaleDateString()}
+                    </span>
+                    {waybill.siteId && (
+                      <div className="flex items-center gap-1 ml-4">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground font-medium">
+                          {sites.find(site => site.id === waybill.siteId)?.name || 'Unknown Site'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
             <Button onClick={handlePrint} variant="outline" className="gap-2">
               <Printer className="h-4 w-4" />
               Print

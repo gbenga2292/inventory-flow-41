@@ -289,7 +289,9 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
                                 onValueChange={(value) => handleItemChange(index, 'assetId', value)}
                               >
                                 <SelectTrigger className="border-0 bg-background">
-                                  <SelectValue placeholder="Select asset" />
+                                  <SelectValue>
+                                    {item.assetName || "Select asset"}
+                                  </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                   {availableAssets.filter(asset => !formData.items.some(item => item.assetId === asset.id)).map((asset) => (

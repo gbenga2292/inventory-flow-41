@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Site, Asset, Employee, WaybillItem } from "@/types/asset";
-import { MapPin, Package, User, Truck } from "lucide-react";
+import { MapPin, Package } from "lucide-react";
 
 interface ReturnWaybillFormProps {
   site: Site;
@@ -100,6 +100,7 @@ export const ReturnWaybillForm = ({
 
     onCreateReturnWaybill({
       siteId: site.id,
+      returnToSiteId: returnToSiteId,
       items: waybillItems,
       driverName,
       vehicle,
@@ -109,86 +110,81 @@ export const ReturnWaybillForm = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
-      <Card className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+    <Dialog open={true} onOpenChange={open => !open && onCancel()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
             <MapPin className="h-5 w-5" />
             Prepare Return Waybill - {site.name}
-          </CardTitle>
+          </DialogTitle>
           <p className="text-muted-foreground">{site.location}</p>
-        </CardHeader>
+        </DialogHeader>
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Driver and Vehicle */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="driver">Driver *</Label>
-                <select
-                  id="driver"
-                  value={driverName}
-                  onChange={(e) => setDriverName(e.target.value)}
-                  className="w-full border-0 bg-muted/50 focus:bg-background transition-all duration-300 rounded-md p-2"
-                >
-                  <option value="" disabled>
-                    Select driver
-                  </option>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Driver and Vehicle */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="driver">Driver *</Label>
+              <Select value={driverName} onValueChange={setDriverName}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select driver" />
+                </SelectTrigger>
+                <SelectContent>
                   {employees.map((employee) => (
-                    <option key={employee.id} value={employee.name}>
+                    <SelectItem key={employee.id} value={employee.name}>
                       {employee.name}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </div>
+                </SelectContent>
+              </Select>
+            </div>
 
               <div className="space-y-2">
                 <Label htmlFor="vehicle">Vehicle *</Label>
-                <select
-                  id="vehicle"
-                  value={vehicle}
-                  onChange={(e) => setVehicle(e.target.value)}
-                  className="w-full border-0 bg-muted/50 focus:bg-background transition-all duration-300 rounded-md p-2"
-                >
-                  <option value="" disabled>
-                    Select vehicle
-                  </option>
-                  {vehicles.map((vehicleOption, index) => (
-                    <option key={index} value={vehicleOption}>
-                      {vehicleOption}
-                    </option>
-                  ))}
-                </select>
+                <Select value={vehicle} onValueChange={setVehicle}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vehicle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vehicles && vehicles.length > 0 ? (
+                      vehicles.map((vehicleOption, index) => (
+                        <SelectItem key={index} value={vehicleOption}>
+                          {vehicleOption}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem disabled>No vehicles available</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
+          </div>
+
+          {/* Purpose and Return Date */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="purpose">Purpose</Label>
+              <Input
+                id="purpose"
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                placeholder="Purpose of return"
+              />
             </div>
 
-            {/* Purpose and Return Date */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="purpose">Purpose</Label>
-                <Input
-                  id="purpose"
-                  value={purpose}
-                  onChange={(e) => setPurpose(e.target.value)}
-                  placeholder="Purpose of return"
-                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="returnDate">Expected Return Date</Label>
-                <Input
-                  id="returnDate"
-                  type="date"
-                  value={expectedReturnDate}
-                  onChange={(e) => setExpectedReturnDate(e.target.value)}
-                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="returnDate">Expected Return Date</Label>
+              <Input
+                id="returnDate"
+                type="date"
+                value={expectedReturnDate}
+                onChange={(e) => setExpectedReturnDate(e.target.value)}
+              />
             </div>
+          </div>
 
-            {/* Materials Selection */}
-            <div className="space-y-4">
+          {/* Materials Selection */}
+          <div className="space-y-4">
             <Label className="text-lg font-medium">Select Materials to Return</Label>
 
             {siteAssets.length === 0 ? (
@@ -225,7 +221,7 @@ export const ReturnWaybillForm = ({
                                 max={asset.quantity}
                                 value={selectedQuantity}
                                 onChange={(e) => handleQuantityChange(asset.id, parseInt(e.target.value) || 0)}
-                                className="border-0 bg-background focus:bg-background transition-all duration-300 text-center"
+                                className="text-center"
                               />
                             </div>
                           )}
@@ -238,10 +234,10 @@ export const ReturnWaybillForm = ({
             )}
 
             {/* Return To Site Dropdown */}
-            <div className="mt-6">
+            <div className="space-y-2">
               <Label htmlFor="returnToSite">Return To</Label>
               <Select value={returnToSiteId} onValueChange={setReturnToSiteId}>
-                <SelectTrigger id="returnToSite" className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                <SelectTrigger>
                   <SelectValue placeholder="Select return location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -254,9 +250,9 @@ export const ReturnWaybillForm = ({
                 </SelectContent>
               </Select>
             </div>
-            </div>
+          </div>
 
-            {/* Summary */}
+          {/* Summary */}
             {selectedItems.length > 0 && (
               <div className="p-4 bg-primary/5 rounded-lg">
                 <h4 className="font-medium mb-2">Return Summary</h4>
@@ -267,12 +263,15 @@ export const ReturnWaybillForm = ({
                       <div key={item.assetId} className="flex justify-between items-center text-sm">
                         <span>{asset?.name}</span>
                         <div className="flex items-center gap-2">
-                          <Input
+                          <input
                             type="number"
                             min="1"
                             max={asset?.quantity}
                             value={item.quantity}
-                            onChange={(e) => handleQuantityChange(item.assetId, parseInt(e.target.value) || 0)}
+                            onChange={(e) => {
+                              const val = Math.min(Math.max(1, parseInt(e.target.value) || 1), asset?.quantity || 1);
+                              handleQuantityChange(item.assetId, val);
+                            }}
                             className="w-16 text-center border-0 bg-background focus:bg-background"
                           />
                           <span>{asset?.unitOfMeasurement}</span>
@@ -290,22 +289,20 @@ export const ReturnWaybillForm = ({
               </div>
             )}
 
-            {/* Actions */}
-            <div className="flex justify-end gap-4 pt-4">
-              <Button type="button" variant="outline" onClick={onCancel}>
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="bg-gradient-primary"
-                disabled={selectedItems.length === 0}
-              >
-                Create Return Waybill
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          {/* Actions */}
+          <div className="flex justify-end gap-4 pt-4">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={selectedItems.length === 0}
+            >
+              Create Return
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 };

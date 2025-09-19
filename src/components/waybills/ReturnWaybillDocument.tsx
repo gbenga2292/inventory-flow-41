@@ -2,15 +2,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Waybill } from "@/types/asset";
-import { FileText, Printer, Calendar, User, Truck, ArrowLeft } from "lucide-react";
+import { Waybill, Site } from "@/types/asset";
+import { FileText, Printer, Calendar, User, Truck, ArrowLeft, MapPin } from "lucide-react";
 
 interface ReturnWaybillDocumentProps {
   waybill: Waybill;
+  sites: Site[];
   onClose: () => void;
 }
 
-export const ReturnWaybillDocument = ({ waybill, onClose }: ReturnWaybillDocumentProps) => {
+export const ReturnWaybillDocument = ({ waybill, sites, onClose }: ReturnWaybillDocumentProps) => {
   const handlePrint = () => {
     window.print();
   };
@@ -46,6 +47,14 @@ export const ReturnWaybillDocument = ({ waybill, onClose }: ReturnWaybillDocumen
                 <span className="text-sm text-muted-foreground ml-4">
                   Actual Return: {waybill.updatedAt.toLocaleDateString()}
                 </span>
+              )}
+              {waybill.siteId && (
+                <div className="flex items-center gap-1 ml-4">
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground font-medium">
+                    {sites.find(site => site.id === waybill.siteId)?.name || 'Unknown Site'}
+                  </span>
+                </div>
               )}
             </div>
               </div>

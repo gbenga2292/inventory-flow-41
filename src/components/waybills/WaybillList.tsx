@@ -146,7 +146,7 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
                     </Button>
                   )}
 
-                  {onDeleteWaybill && (
+                  {onDeleteWaybill && waybill.status === 'outstanding' && (
                     <Button
                       onClick={() => onDeleteWaybill(waybill)}
                       variant="destructive"

@@ -13,7 +13,8 @@ import { ReturnWaybillDocument } from "@/components/waybills/ReturnWaybillDocume
 import { ReturnProcessingDialog } from "@/components/waybills/ReturnProcessingDialog";
 import { QuickCheckoutForm } from "@/components/checkout/QuickCheckoutForm";
 import { CompanySettings } from "@/components/settings/CompanySettings";
-import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee } from "@/types/asset";
+import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee, ReturnItem } from "@/types/asset";
+import { ReturnsList } from "@/components/waybills/ReturnsList";
 import { useToast } from "@/hooks/use-toast";
 import { BulkImportAssets } from "@/components/assets/BulkImportAssets";
 import { InventoryReport } from "@/components/assets/InventoryReport";
@@ -570,9 +571,11 @@ const Index = () => {
           }}
         />;
       case "returns":
-        return <WaybillList
+        return <ReturnsList
           waybills={waybills.filter(wb => wb.type === 'return')}
-          onViewWaybill={handleViewWaybill}
+          onViewWaybill={(waybill) => {
+            setShowReturnWaybillDocument(waybill);
+          }}
           onDeleteWaybill={(waybill) => {
             setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
             toast({
@@ -609,7 +612,7 @@ const Index = () => {
           employees={employees}
           vehicles={vehicles}
           onCreateReturnWaybill={(waybillData) => {
-            const newReturnWaybill = {
+            const newReturnWaybill: Waybill = {
               id: `RB${Date.now().toString().slice(-6)}`,
               items: waybillData.items,
               siteId: waybillData.siteId,
@@ -618,8 +621,8 @@ const Index = () => {
               issueDate: new Date(),
               expectedReturnDate: waybillData.expectedReturnDate,
               purpose: waybillData.purpose,
-              status: 'outstanding',
-              type: 'return',
+              status: 'outstanding' as const,
+              type: 'return' as const,
               createdAt: new Date(),
               updatedAt: new Date()
             };
@@ -816,6 +819,7 @@ const Index = () => {
         {showWaybillDocument && (
           <WaybillDocument 
             waybill={showWaybillDocument} 
+            sites={sites}
             onClose={() => setShowWaybillDocument(null)} 
           />
         )}
@@ -826,6 +830,15 @@ const Index = () => {
             waybill={showReturnForm} 
             onSubmit={handleProcessReturn}
             onClose={() => setShowReturnForm(null)} 
+          />
+        )}
+
+        {/* Return Waybill Document Modal */}
+        {showReturnWaybillDocument && (
+          <ReturnWaybillDocument
+            waybill={showReturnWaybillDocument}
+            sites={sites}
+            onClose={() => setShowReturnWaybillDocument(null)}
           />
         )}
       </main>
