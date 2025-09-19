@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Asset } from "@/types/asset";
+import { Asset, Site } from "@/types/asset";
 import { Package, Save, X } from "lucide-react";
 
 interface AddAssetFormProps {
@@ -13,9 +13,10 @@ interface AddAssetFormProps {
   asset?: Asset;
   onSave?: (asset: Asset) => void;
   onCancel?: () => void;
+  sites?: Site[];
 }
 
-export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel }: AddAssetFormProps) => {
+export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel, sites }: AddAssetFormProps) => {
   const [formData, setFormData] = useState({
     name: asset?.name || '',
     description: asset?.description || '',
@@ -25,6 +26,12 @@ export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel }: AddAssetFo
     type: asset?.type || 'equipment' as 'consumable' | 'non-consumable' | 'tools' | 'equipment',
     location: asset?.location || ''
   });
+
+  const [customLocation, setCustomLocation] = useState(asset?.location && !sites?.some(site => site.name === asset.location) ? asset.location : '');
+  const [selectValue, setSelectValue] = useState(
+    asset?.location === '' ? undefined :
+    sites?.some(site => site.name === asset?.location) ? asset?.location : "custom"
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +57,8 @@ export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel }: AddAssetFo
         type: 'equipment',
         location: ''
       });
+      setSelectValue(undefined);
+      setCustomLocation('');
     }
   };
 
@@ -167,13 +176,41 @@ export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel }: AddAssetFo
 
             <div className="space-y-2">
               <Label htmlFor="location">Location</Label>
-              <Input
-                id="location"
-                value={formData.location}
-                onChange={(e) => setFormData({...formData, location: e.target.value})}
-                placeholder="e.g. Warehouse A, Storage Room B"
-                className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-              />
+              <Select
+                value={selectValue}
+                onValueChange={(value) => {
+                  setSelectValue(value);
+                  if (value === "custom") {
+                    setFormData({...formData, location: customLocation});
+                  } else {
+                    setFormData({...formData, location: value});
+                  }
+                }}
+              >
+                <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                  <SelectValue placeholder="Select a site or enter custom location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {sites?.map((site) => (
+                    <SelectItem key={site.id} value={site.name}>
+                      {site.name}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="custom">Custom Location</SelectItem>
+                </SelectContent>
+              </Select>
+              {selectValue === "custom" && (
+                <Input
+                  id="custom-location"
+                  value={customLocation}
+                  onChange={(e) => {
+                    setCustomLocation(e.target.value);
+                    setFormData({...formData, location: e.target.value});
+                  }}
+                  placeholder="Enter custom location"
+                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300 mt-2"
+                />
+              )}
             </div>
 
             <div className="flex gap-3 pt-4">

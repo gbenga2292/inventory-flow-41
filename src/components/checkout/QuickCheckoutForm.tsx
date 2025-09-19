@@ -5,21 +5,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Asset, QuickCheckout } from "@/types/asset";
+import { Asset, QuickCheckout, Employee } from "@/types/asset";
 import { ShoppingCart, RotateCcw, User, Calendar } from "lucide-react";
 
 interface QuickCheckoutFormProps {
   assets: Asset[];
+  employees: Employee[];
   quickCheckouts: QuickCheckout[];
   onQuickCheckout: (checkout: Omit<QuickCheckout, 'id'>) => void;
   onReturnItem: (checkoutId: string) => void;
 }
 
-export const QuickCheckoutForm = ({ 
-  assets, 
-  quickCheckouts, 
-  onQuickCheckout, 
-  onReturnItem 
+export const QuickCheckoutForm = ({
+  assets,
+  employees,
+  quickCheckouts,
+  onQuickCheckout,
+  onReturnItem
 }: QuickCheckoutFormProps) => {
   const [formData, setFormData] = useState({
     assetId: '',
@@ -153,14 +155,26 @@ export const QuickCheckoutForm = ({
 
               <div className="space-y-2">
                 <Label htmlFor="employee">Employee Name *</Label>
-                <Input
-                  id="employee"
+                <Select
                   value={formData.employee}
-                  onChange={(e) => setFormData({...formData, employee: e.target.value})}
-                  placeholder="Enter employee name"
-                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                  required
-                />
+                  onValueChange={(value) => setFormData({...formData, employee: value})}
+                >
+                  <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                    <SelectValue placeholder="Select employee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {employees.map((employee) => (
+                      <SelectItem key={employee.id} value={employee.name}>
+                        {employee.name} ({employee.role})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {employees.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No employees available. Please add employees in Company Settings.
+                  </p>
+                )}
               </div>
 
               <Button 

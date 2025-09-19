@@ -7,6 +7,7 @@ export interface Asset {
   category: 'dewatering' | 'waterproofing';
   type: 'consumable' | 'non-consumable' | 'tools' | 'equipment';
   location?: string;
+  siteId?: string; // Link asset to a specific site
   createdAt: Date;
   updatedAt: Date;
 }
@@ -14,7 +15,7 @@ export interface Asset {
 export interface Waybill {
   id: string;
   items: WaybillItem[];
-  purpose: string;
+  siteId: string;
   driverName: string;
   vehicle: string;
   issueDate: Date;
@@ -66,5 +67,36 @@ export interface Site {
   name: string;
   location: string;
   description?: string;
+  contactPerson?: string;
+  phone?: string;
+  status: 'active' | 'inactive';
   createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CompanySettings {
+  companyName: string;
+  logo?: string; // base64 or URL
+  address: string;
+  phone: string;
+  email: string;
+  website?: string;
+  currency: string;
+  dateFormat: 'MM/dd/yyyy' | 'dd/MM/yyyy' | 'yyyy-MM-dd';
+  theme: 'light' | 'dark' | 'system';
+  notifications: {
+    email: boolean;
+    push: boolean;
+  };
+}
+
+export interface Employee {
+  id: string;
+  name: string;
+  role: string; // e.g., 'driver', 'manager', etc.
+  phone?: string;
+  email?: string;
+  status: 'active' | 'inactive';
+  createdAt: Date;
+  updatedAt: Date;
 }

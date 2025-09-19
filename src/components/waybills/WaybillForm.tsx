@@ -6,29 +6,36 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Asset, Waybill, WaybillItem } from "@/types/asset";
+import { Asset, Waybill, WaybillItem, Site, Employee } from "@/types/asset";
 import { FileText, Plus, Minus, X } from "lucide-react";
 
 interface WaybillFormProps {
   assets: Asset[];
+  sites: Site[];
+  employees: Employee[];
+  vehicles: string[];
   onCreateWaybill: (waybill: Omit<Waybill, 'id' | 'createdAt' | 'updatedAt'>) => void;
   onCancel: () => void;
 }
 
 interface WaybillFormData {
-  purpose: string;
+  siteId: string;
   driverName: string;
   vehicle: string;
   expectedReturnDate: string;
+  purpose: string;
+  service: string;
   items: WaybillItem[];
 }
 
-export const WaybillForm = ({ assets, onCreateWaybill, onCancel }: WaybillFormProps) => {
+export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybill, onCancel }: WaybillFormProps) => {
   const [formData, setFormData] = useState<WaybillFormData>({
-    purpose: '',
+    siteId: '',
     driverName: '',
     vehicle: '',
     expectedReturnDate: '',
+    purpose: '',
+    service: '',
     items: []
   });
 
@@ -77,8 +84,8 @@ export const WaybillForm = ({ assets, onCreateWaybill, onCancel }: WaybillFormPr
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.purpose || !formData.driverName || formData.items.length === 0) {
+
+    if (!formData.siteId || !formData.driverName || !formData.service || formData.items.length === 0) {
       return;
     }
 
@@ -119,40 +126,109 @@ export const WaybillForm = ({ assets, onCreateWaybill, onCancel }: WaybillFormPr
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Basic Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="purpose">Purpose *</Label>
-                <Textarea
-                  id="purpose"
-                  value={formData.purpose}
-                  onChange={(e) => setFormData({...formData, purpose: e.target.value})}
-                  placeholder="Describe the purpose of this waybill"
-                  className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                  required
-                />
-              </div>
-
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="driverName">Driver Name *</Label>
-                  <Input
-                    id="driverName"
-                    value={formData.driverName}
-                    onChange={(e) => setFormData({...formData, driverName: e.target.value})}
-                    placeholder="Enter driver name"
+                  <Label htmlFor="purpose">Purpose *</Label>
+                  <Textarea
+                    id="purpose"
+                    value={formData.purpose}
+                    onChange={(e) => setFormData({...formData, purpose: e.target.value})}
+                    placeholder="Describe the purpose of this waybill"
                     className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
                     required
                   />
                 </div>
 
                 <div className="space-y-2">
+                  <Label htmlFor="siteId">Site *</Label>
+                  <Select
+                    value={formData.siteId}
+                    onValueChange={(value) => setFormData({...formData, siteId: value})}
+                  >
+                    <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                      <SelectValue placeholder="Select a site" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sites.map((site) => (
+                        <SelectItem key={site.id} value={site.id}>
+                          {site.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {sites.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      No sites available. Please add sites in the Sites section.
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="service">Service *</Label>
+                  <Select
+                    value={formData.service}
+                    onValueChange={(value) => setFormData({...formData, service: value})}
+                  >
+                    <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                      <SelectValue placeholder="Select a service" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="dewatering">Dewatering</SelectItem>
+                      <SelectItem value="waterproofing">Waterproofing</SelectItem>
+                      <SelectItem value="tiling">Tiling</SelectItem>
+                      <SelectItem value="repairs and maintenance">Repairs and Maintenance</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="driverName">Driver Name *</Label>
+                  <Select
+                    value={formData.driverName}
+                    onValueChange={(value) => setFormData({...formData, driverName: value})}
+                  >
+                    <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                      <SelectValue placeholder="Select a driver" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {employees.filter(emp => emp.role === 'driver').map((driver) => (
+                        <SelectItem key={driver.id} value={driver.name}>
+                          {driver.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {employees.filter(emp => emp.role === 'driver').length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      No drivers available. Please add drivers in Company Settings.
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="vehicle">Vehicle</Label>
-                  <Input
-                    id="vehicle"
+                  <Select
                     value={formData.vehicle}
-                    onChange={(e) => setFormData({...formData, vehicle: e.target.value})}
-                    placeholder="e.g. Toyota Hilux - ABC-123D"
-                    className="border-0 bg-muted/50 focus:bg-background transition-all duration-300"
-                  />
+                    onValueChange={(value) => setFormData({...formData, vehicle: value})}
+                  >
+                    <SelectTrigger className="border-0 bg-muted/50 focus:bg-background transition-all duration-300">
+                      <SelectValue placeholder="Select a vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {vehicles.map((vehicle, index) => (
+                        <SelectItem key={index} value={vehicle}>
+                          {vehicle}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {vehicles.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      No vehicles available. Please add vehicles in Company Settings.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
