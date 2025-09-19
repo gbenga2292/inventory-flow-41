@@ -47,7 +47,12 @@ export const AddAssetForm = ({ onAddAsset, asset, onSave, onCancel, sites }: Add
         updatedAt: new Date()
       });
     } else if (onAddAsset) {
-      onAddAsset(formData);
+      onAddAsset({
+        ...formData,
+        service: '',
+        status: 'active',
+        condition: 'good'
+      });
       setFormData({
         name: '',
         description: '',

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Dashboard } from "@/components/dashboard/Dashboard";
-import { AssetList } from "@/components/assets/AssetList";
+import { AssetTable } from "@/components/assets/AssetTable";
 import { AddAssetForm } from "@/components/assets/AddAssetForm";
 import { WaybillList } from "@/components/waybills/WaybillList";
 import { WaybillForm } from "@/components/waybills/WaybillForm";
@@ -38,6 +38,10 @@ const Index = () => {
         type: "equipment",
         location: "Warehouse A",
         siteId: "site1",
+        service: "Pumping",
+        status: "active",
+        condition: "good",
+        cost: 1500,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -51,6 +55,10 @@ const Index = () => {
         type: "consumable",
         location: "Storage Room B",
         siteId: "site1",
+        service: "Sealing",
+        status: "active",
+        condition: "excellent",
+        cost: 25,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -63,6 +71,9 @@ const Index = () => {
         category: "dewatering",
         type: "equipment",
         location: "Warehouse A",
+        service: "Pumping",
+        status: "missing",
+        condition: "good",
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -76,6 +87,10 @@ const Index = () => {
         type: "consumable",
         location: "Storage Room B",
         siteId: "site2",
+        service: "Sealing",
+        status: "active",
+        condition: "good",
+        cost: 15,
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -89,6 +104,10 @@ const Index = () => {
         type: "equipment",
         location: "Equipment Yard",
         siteId: "site2",
+        service: "Mixing",
+        status: "maintenance",
+        condition: "fair",
+        cost: 2500,
         createdAt: new Date(),
         updatedAt: new Date()
       }
@@ -106,6 +125,7 @@ const Index = () => {
       vehicle: "Toyota Hilux - ABC-123D",
       issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      purpose: "Site delivery",
       status: "outstanding",
       createdAt: new Date(),
       updatedAt: new Date()
@@ -210,6 +230,8 @@ const Index = () => {
     const newAsset: Asset = {
       ...assetData,
       id: Date.now().toString(),
+      status: assetData.status || 'active',
+      condition: assetData.condition || 'good',
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -221,8 +243,12 @@ const Index = () => {
   const handleDeleteAsset = (asset: Asset) => setDeletingAsset(asset);
 
   const handleSaveAsset = (updatedAsset: Asset) => {
+    const assetWithUpdatedDate = {
+      ...updatedAsset,
+      updatedAt: new Date()
+    };
     setAssets(prev =>
-      prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset))
+      prev.map(asset => (asset.id === updatedAsset.id ? assetWithUpdatedDate : asset))
     );
     setEditingAsset(null);
   };
@@ -245,7 +271,7 @@ const Index = () => {
     } as Waybill;
 
     // Update asset quantities
-    waybillData.items.forEach(item => {
+    waybillData.items?.forEach(item => {
       setAssets(prev => prev.map(asset =>
         asset.id === item.assetId
           ? { ...asset, quantity: asset.quantity - item.quantity, updatedAt: new Date() }
@@ -266,7 +292,7 @@ const Index = () => {
   const handleCreateReturnWaybill = (waybillData: {
     siteId: string;
     returnToSiteId?: string;
-    items: WaybillItem[];
+    items: { assetId: string; assetName: string; quantity: number; returnedQuantity: number; status: 'outstanding' | 'return_initiated' | 'return_completed' | 'lost' | 'damaged' }[];
     driverName: string;
     vehicle: string;
     purpose: string;
@@ -280,6 +306,7 @@ const Index = () => {
       vehicle: waybillData.vehicle,
       issueDate: new Date(),
       expectedReturnDate: waybillData.expectedReturnDate,
+      purpose: waybillData.purpose,
       status: 'outstanding',
       createdAt: new Date(),
       updatedAt: new Date()
@@ -404,10 +431,15 @@ const Index = () => {
       case "dashboard":
         return <Dashboard assets={assets} waybills={waybills} quickCheckouts={quickCheckouts} />;
       case "assets":
-        return <AssetList
+        return <AssetTable
           assets={assets}
           onEdit={handleEditAsset}
           onDelete={handleDeleteAsset}
+          onUpdateAsset={(updatedAsset) => {
+            setAssets(prev =>
+              prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset))
+            );
+          }}
         />;
       case "add-asset":
         return <AddAssetForm onAddAsset={handleAddAsset} sites={sites} />;

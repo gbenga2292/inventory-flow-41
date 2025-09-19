@@ -8,6 +8,11 @@ export interface Asset {
   type: 'consumable' | 'non-consumable' | 'tools' | 'equipment';
   location?: string;
   siteId?: string; // Link asset to a specific site
+  service?: string; // Service classification for sorting
+  status: 'active' | 'damaged' | 'missing' | 'maintenance';
+  condition: 'excellent' | 'good' | 'fair' | 'poor';
+  purchaseDate?: Date;
+  cost?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,6 +25,7 @@ export interface Waybill {
   vehicle: string;
   issueDate: Date;
   expectedReturnDate?: Date;
+  purpose: string;
   status: 'outstanding' | 'return_initiated' | 'return_completed';
   createdAt: Date;
   updatedAt: Date;

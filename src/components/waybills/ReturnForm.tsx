@@ -52,6 +52,8 @@ export const ReturnForm = ({ waybill, onSubmit, onClose }: ReturnFormProps) => {
       waybillId: waybill.id,
       items: returnItems.filter(item => item.quantity > 0),
       receivedBy,
+      condition: 'good',
+      notes: '',
       status: 'initiated'
     });
   };
