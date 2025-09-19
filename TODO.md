@@ -1,27 +1,31 @@
-# TODO: Implement Dynamic Employee Management and Site Linking
+# Asset Inventory Enhancement Tasks
 
-## Step 1: Update Types
-- Add Employee interface in src/types/asset.ts
-- Add siteId to Asset interface for linking materials to sites
+## Phase 1: Fix Blank Asset Inventory and Change Display Format
+- [ ] Fix any potential blank display issues in AssetList
+- [ ] Refactor AssetList.tsx to display assets in list/table format instead of cards
+- [ ] Implement inline editing for asset fields (name, description, quantity, location, etc.)
+- [ ] Add inline delete functionality for each asset
 
-## Step 2: Update Parent Component (Index.tsx)
-- Add employees state management
-- Pass employees prop to WaybillForm and CompanySettings
-- Update WaybillForm call to include sites prop
+## Phase 2: Add Sorting Capabilities
+- [ ] Add sorting controls (dropdown or column headers) for status, service/category, and other fields
+- [ ] Implement sorting logic in AssetList component
 
-## Step 3: Update CompanySettings.tsx
-- Remove currency and email notification sections
-- Add employee management UI (add/edit/delete employees)
+## Phase 3: Implement Excel Import
+- [ ] Enhance BulkImportAssets.tsx to support file upload
+- [ ] Add Excel parsing functionality (using xlsx library)
+- [ ] Create instructions for Excel format (columns: name, quantity, location, service, description, etc.)
+- [ ] Integrate import logic with existing handleImport in Index.tsx
 
-## Step 4: Update WaybillForm.tsx
-- Add site dropdown populated from sites prop
-- Change driver name input to dropdown from employees prop
-- Filter assets by selected site for accurate tracking
+## Phase 4: Implement PDF Export Reports
+- [x] Enhance InventoryReport.tsx to generate PDF reports
+- [x] Add support for different report types (all assets, low stock, damaged, missing)
+- [x] Include company logo and relevant company information in reports
+- [x] Allow export of combined or separate reports
 
-## Step 5: Update AddAssetForm.tsx
-- Add site selection when adding assets to link materials to sites
-
-## Step 6: Test and Verify
-- Ensure new sites appear in waybill dropdown
-- Ensure new employees appear in driver dropdown
-- Ensure assets are filtered by site in waybill form
+## Phase 5: Testing and Integration
+- [ ] Test asset inventory display and functionality
+- [ ] Test inline editing and deletion
+- [ ] Test sorting capabilities
+- [ ] Test Excel import with sample files
+- [ ] Test PDF export reports
+- [ ] Update any dependent components if needed

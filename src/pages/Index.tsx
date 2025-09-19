@@ -11,7 +11,7 @@ import { SiteWaybills } from "@/components/waybills/SiteWaybills";
 import { ReturnWaybillForm } from "@/components/waybills/ReturnWaybillForm";
 import { QuickCheckoutForm } from "@/components/checkout/QuickCheckoutForm";
 import { CompanySettings } from "@/components/settings/CompanySettings";
-import { Asset, Waybill, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee } from "@/types/asset";
+import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee } from "@/types/asset";
 import { useToast } from "@/hooks/use-toast";
 import { BulkImportAssets } from "@/components/assets/BulkImportAssets";
 import { InventoryReport } from "@/components/assets/InventoryReport";
@@ -551,7 +551,7 @@ const Index = () => {
           <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
             <div className="flex gap-4 w-full md:w-auto">
               <BulkImportAssets onImport={handleImport} />
-              <InventoryReport assets={assets} />
+              <InventoryReport assets={assets} companySettings={companySettings} />
             </div>
             <Button
               variant="destructive"
