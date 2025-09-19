@@ -106,6 +106,7 @@ const Index = () => {
       vehicle: "Toyota Hilux - ABC-123D",
       issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      purpose: "Site delivery",
       status: "outstanding",
       createdAt: new Date(),
       updatedAt: new Date()
@@ -266,7 +267,7 @@ const Index = () => {
   const handleCreateReturnWaybill = (waybillData: {
     siteId: string;
     returnToSiteId?: string;
-    items: WaybillItem[];
+    items: { assetId: string; assetName: string; quantity: number; returnedQuantity: number; status: 'outstanding' | 'return_initiated' | 'return_completed' | 'lost' | 'damaged' }[];
     driverName: string;
     vehicle: string;
     purpose: string;
@@ -280,6 +281,7 @@ const Index = () => {
       vehicle: waybillData.vehicle,
       issueDate: new Date(),
       expectedReturnDate: waybillData.expectedReturnDate,
+      purpose: waybillData.purpose,
       status: 'outstanding',
       createdAt: new Date(),
       updatedAt: new Date()

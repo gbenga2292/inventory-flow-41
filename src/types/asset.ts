@@ -20,6 +20,7 @@ export interface Waybill {
   vehicle: string;
   issueDate: Date;
   expectedReturnDate?: Date;
+  purpose: string;
   status: 'outstanding' | 'return_initiated' | 'return_completed';
   createdAt: Date;
   updatedAt: Date;
