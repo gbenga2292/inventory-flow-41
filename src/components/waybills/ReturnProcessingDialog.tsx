@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Waybill, ReturnItem } from "@/types/asset";
-import { Dialog, DialogContent, DialogHeader, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -39,26 +39,27 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
       const cond = conditions[item.assetId];
       if (!cond) return false;
       const total = cond.damaged + cond.missing;
-      if (total > item.returnedQuantity) return false;
+      // Use the full quantity for validation since we're processing the return
+      if (total > item.quantity) return false;
     }
     return true;
   };
 
   const handleSubmit = () => {
     if (!validate()) {
-      alert("Invalid input: Damaged + Missing quantities cannot exceed returned quantity.");
+      alert("Invalid input: Damaged + Missing quantities cannot exceed item quantity.");
       return;
     }
     const returnItems: ReturnItem[] = waybill.items.map(item => {
       const cond = conditions[item.assetId];
-      const goodQuantity = item.returnedQuantity - (cond.damaged + cond.missing);
+      const goodQuantity = item.quantity - (cond.damaged + cond.missing);
       return {
         assetId: item.assetId,
         assetName: item.assetName,
         quantity: goodQuantity,
-        condition: "good",
+        condition: "good" as const,
       };
-    });
+    }).filter(item => item.quantity > 0); // Only include items with positive quantities
 
     // Add damaged and missing items as separate entries with their quantities and conditions
     waybill.items.forEach(item => {
@@ -68,7 +69,7 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
           assetId: item.assetId,
           assetName: item.assetName,
           quantity: cond.damaged,
-          condition: "damaged",
+          condition: "damaged" as const,
         });
       }
       if (cond.missing > 0) {
@@ -76,7 +77,7 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
           assetId: item.assetId,
           assetName: item.assetName,
           quantity: cond.missing,
-          condition: "missing",
+          condition: "missing" as const,
         });
       }
     });
@@ -88,14 +89,17 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
     <Dialog open={true} onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <h3 className="text-lg font-semibold">Process Return - Waybill {waybill.id}</h3>
+          <DialogTitle>Process Return - Waybill {waybill.id}</DialogTitle>
+          <DialogDescription>
+            Review and process the returned items. Specify the quantity of damaged or missing items.
+          </DialogDescription>
         </DialogHeader>
         <div className="overflow-x-auto max-h-96">
           <table className="w-full table-auto border-collapse border border-gray-300">
             <thead>
               <tr>
                 <th className="border border-gray-300 p-2 text-left">Item</th>
-                <th className="border border-gray-300 p-2 text-center">Returned Quantity</th>
+                <th className="border border-gray-300 p-2 text-center">Item Quantity</th>
                 <th className="border border-gray-300 p-2 text-center">Damaged</th>
                 <th className="border border-gray-300 p-2 text-center">Missing</th>
                 <th className="border border-gray-300 p-2 text-center">Good</th>
@@ -106,16 +110,16 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
                 const cond = conditions[item.assetId];
                 const damaged = cond?.damaged || 0;
                 const missing = cond?.missing || 0;
-                const good = item.returnedQuantity - damaged - missing;
+                const good = item.quantity - damaged - missing;
                 return (
                   <tr key={item.assetId}>
                     <td className="border border-gray-300 p-2">{item.assetName}</td>
-                    <td className="border border-gray-300 p-2 text-center">{item.returnedQuantity}</td>
+                    <td className="border border-gray-300 p-2 text-center">{item.quantity}</td>
                     <td className="border border-gray-300 p-2 text-center">
                       <Input
                         type="number"
                         min={0}
-                        max={item.returnedQuantity}
+                        max={item.quantity}
                         value={damaged}
                         onChange={e => handleChange(item.assetId, "damaged", parseInt(e.target.value) || 0)}
                         className="w-20 mx-auto"
@@ -125,7 +129,7 @@ export const ReturnProcessingDialog = ({ waybill, onClose, onSubmit }: ReturnPro
                       <Input
                         type="number"
                         min={0}
-                        max={item.returnedQuantity}
+                        max={item.quantity}
                         value={missing}
                         onChange={e => handleChange(item.assetId, "missing", parseInt(e.target.value) || 0)}
                         className="w-20 mx-auto"

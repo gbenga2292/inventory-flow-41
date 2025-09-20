@@ -3,7 +3,7 @@ import { Site } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface SiteFormProps {
   site?: Site | null;
@@ -61,7 +61,9 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
   return (
     <Dialog open={open} onOpenChange={open ? () => {} : onCancel}>
       <DialogContent>
-        <DialogHeader>{site ? "Edit Site" : "Add New Site"}</DialogHeader>
+        <DialogHeader>
+          <DialogTitle>{site ? "Edit Site" : "Add New Site"}</DialogTitle>
+        </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block mb-1 font-medium">Name *</label>
