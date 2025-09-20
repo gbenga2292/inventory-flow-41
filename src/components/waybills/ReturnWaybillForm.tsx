@@ -21,6 +21,7 @@ interface ReturnWaybillFormProps {
     driverName: string;
     vehicle: string;
     purpose: string;
+    service: string;
     expectedReturnDate?: Date;
   }) => void;
   onCancel: () => void;
@@ -39,6 +40,7 @@ export const ReturnWaybillForm = ({
   const [driverName, setDriverName] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [purpose, setPurpose] = useState("Material Return");
+  const [service, setService] = useState("dewatering");
   const [expectedReturnDate, setExpectedReturnDate] = useState("");
   const [returnToSiteId, setReturnToSiteId] = useState<string | "office">("office");
 
@@ -105,6 +107,7 @@ export const ReturnWaybillForm = ({
       driverName,
       vehicle,
       purpose,
+      service,
       expectedReturnDate: expectedReturnDate ? new Date(expectedReturnDate) : undefined
     });
   };
@@ -153,7 +156,7 @@ export const ReturnWaybillForm = ({
                         </SelectItem>
                       ))
                     ) : (
-                      <SelectItem disabled>No vehicles available</SelectItem>
+                      <SelectItem value="" disabled>No vehicles available</SelectItem>
                     )}
                   </SelectContent>
                 </Select>

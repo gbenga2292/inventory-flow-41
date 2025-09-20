@@ -102,7 +102,8 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
       ...formData,
       issueDate: new Date(),
       expectedReturnDate: formData.expectedReturnDate ? new Date(formData.expectedReturnDate) : undefined,
-      status: 'outstanding'
+      status: 'outstanding',
+      type: 'waybill'
     };
 
     onCreateWaybill(waybillData);

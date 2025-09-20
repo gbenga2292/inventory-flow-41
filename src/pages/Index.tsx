@@ -131,6 +131,7 @@ const Index = () => {
       issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
       purpose: "Site delivery",
+      service: "dewatering",
       status: "outstanding",
       type: "waybill",
       createdAt: new Date(),
@@ -148,6 +149,7 @@ const Index = () => {
       issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
       purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
+      service: "dewatering",
       status: "outstanding",
       type: "return",
       createdAt: new Date(),
@@ -164,6 +166,7 @@ const Index = () => {
       issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
       expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
       purpose: "Equipment delivery",
+      service: "waterproofing",
       status: "outstanding",
       type: "waybill",
       createdAt: new Date(),
@@ -641,6 +644,7 @@ const Index = () => {
               issueDate: new Date(),
               expectedReturnDate: waybillData.expectedReturnDate,
               purpose: waybillData.purpose,
+              service: waybillData.service || 'dewatering',
               status: 'outstanding' as const,
               type: 'return' as const,
               createdAt: new Date(),
@@ -836,13 +840,14 @@ const Index = () => {
         </Dialog>
 
         {/* Waybill Document Modal */}
-        {showWaybillDocument && (
-          <WaybillDocument 
-            waybill={showWaybillDocument} 
-            sites={sites}
-            onClose={() => setShowWaybillDocument(null)} 
-          />
-        )}
+      {showWaybillDocument && (
+        <WaybillDocument 
+          waybill={showWaybillDocument} 
+          sites={sites}
+          companySettings={companySettings}
+          onClose={() => setShowWaybillDocument(null)} 
+        />
+      )}
 
         {/* Return Form Modal */}
         {showReturnForm && (
@@ -854,13 +859,14 @@ const Index = () => {
         )}
 
         {/* Return Waybill Document Modal */}
-        {showReturnWaybillDocument && (
-          <ReturnWaybillDocument
-            waybill={showReturnWaybillDocument}
-            sites={sites}
-            onClose={() => setShowReturnWaybillDocument(null)}
-          />
-        )}
+      {showReturnWaybillDocument && (
+        <ReturnWaybillDocument 
+          waybill={showReturnWaybillDocument} 
+          sites={sites}
+          companySettings={companySettings}
+          onClose={() => setShowReturnWaybillDocument(null)} 
+        />
+      )}
       </main>
     </div>
   );

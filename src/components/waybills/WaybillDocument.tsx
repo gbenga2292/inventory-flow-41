@@ -2,18 +2,29 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Waybill, Site } from "@/types/asset";
-import { FileText, Printer, Calendar, User, Truck, MapPin } from "lucide-react";
+import { Waybill, Site, CompanySettings } from "@/types/asset";
+import { generateProfessionalPDF } from "@/utils/professionalPDFGenerator";
+import { FileText, Printer, Calendar, User, Truck, MapPin, Download } from "lucide-react";
 
 interface WaybillDocumentProps {
   waybill: Waybill;
   sites: Site[];
+  companySettings: CompanySettings;
   onClose: () => void;
 }
 
-export const WaybillDocument = ({ waybill, sites, onClose }: WaybillDocumentProps) => {
+export const WaybillDocument = ({ waybill, sites, companySettings, onClose }: WaybillDocumentProps) => {
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPDF = () => {
+    generateProfessionalPDF({
+      waybill,
+      companySettings,
+      sites,
+      type: 'waybill'
+    });
   };
 
   const getStatusBadge = (status: Waybill['status']) => {
@@ -54,10 +65,16 @@ export const WaybillDocument = ({ waybill, sites, onClose }: WaybillDocumentProp
                   </div>
                 </div>
               </div>
-            <Button onClick={handlePrint} variant="outline" className="gap-2">
-              <Printer className="h-4 w-4" />
-              Print
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={handlePrint} variant="outline" className="gap-2">
+                <Printer className="h-4 w-4" />
+                Print
+              </Button>
+              <Button onClick={handleDownloadPDF} className="gap-2 bg-gradient-primary">
+                <Download className="h-4 w-4" />
+                Download PDF
+              </Button>
+            </div>
           </div>
         </DialogHeader>
 
