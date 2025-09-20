@@ -360,6 +360,37 @@ const Index = () => {
     });
   };
 
+  const handleDeleteWaybill = (waybill: Waybill) => {
+    // Reverse asset changes: increase quantities and remove siteId
+    waybill.items.forEach(item => {
+      setAssets(prev => prev.map(asset =>
+        asset.id === item.assetId
+          ? { ...asset, quantity: asset.quantity + item.quantity, siteId: undefined, updatedAt: new Date() }
+          : asset
+      ));
+    });
+
+    setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
+
+    toast({
+      title: "Waybill Deleted",
+      description: `Waybill ${waybill.id} deleted successfully`
+    });
+  };
+
+  const handleSentToSite = (waybill: Waybill) => {
+    setWaybills(prev => prev.map(wb =>
+      wb.id === waybill.id
+        ? { ...wb, status: 'sent_to_site' as const, updatedAt: new Date() }
+        : wb
+    ));
+
+    toast({
+      title: "Waybill Sent to Site",
+      description: `Waybill ${waybill.id} marked as sent to site`
+    });
+  };
+
   const handleCreateReturnWaybill = (waybillData: {
     siteId: string;
     returnToSiteId?: string;
@@ -562,13 +593,8 @@ const Index = () => {
           waybills={waybills.filter(wb => wb.type === 'waybill')}
           onViewWaybill={handleViewWaybill}
           onInitiateReturn={handleInitiateReturn}
-          onDeleteWaybill={(waybill) => {
-            setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
-            toast({
-              title: "Waybill Deleted",
-              description: `Waybill ${waybill.id} deleted successfully`
-            });
-          }}
+          onDeleteWaybill={handleDeleteWaybill}
+          onSentToSite={handleSentToSite}
         />;
       case "returns":
         return <ReturnsList
@@ -576,13 +602,7 @@ const Index = () => {
           onViewWaybill={(waybill) => {
             setShowReturnWaybillDocument(waybill);
           }}
-          onDeleteWaybill={(waybill) => {
-            setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
-            toast({
-              title: "Return Waybill Deleted",
-              description: `Return waybill ${waybill.id} deleted successfully`
-            });
-          }}
+          onDeleteWaybill={handleDeleteWaybill}
           onProcessReturn={handleOpenReturnDialog}
         />;
       case "site-waybills":

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Waybill } from "@/types/asset";
-import { Search, Eye, RotateCcw, FileText, Trash2 } from "lucide-react";
+import { Search, Eye, RotateCcw, FileText, Trash2, Send } from "lucide-react";
 
 interface WaybillListProps {
   waybills: Waybill[];
@@ -12,9 +12,10 @@ interface WaybillListProps {
   onInitiateReturn?: (waybill: Waybill) => void;
   onProcessReturn?: (returnData: any) => void;
   onDeleteWaybill?: (waybill: Waybill) => void;
+  onSentToSite?: (waybill: Waybill) => void;
 }
 
-export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill }: WaybillListProps) => {
+export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite }: WaybillListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -27,6 +28,8 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
     switch (status) {
       case 'outstanding':
         return <Badge className="bg-gradient-warning text-warning-foreground">Outstanding</Badge>;
+      case 'sent_to_site':
+        return <Badge className="bg-blue-500 text-white">Sent to Site</Badge>;
       case 'return_initiated':
         return <Badge className="bg-primary">Return Initiated</Badge>;
       case 'return_completed':
@@ -125,6 +128,16 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
                     <Eye className="h-4 w-4" />
                     View Document
                   </Button>
+
+                  {waybill.type === 'waybill' && waybill.status === 'outstanding' && onSentToSite && (
+                    <Button
+                      onClick={() => onSentToSite(waybill)}
+                      className="gap-2 bg-blue-500 hover:bg-blue-600"
+                    >
+                      <Send className="h-4 w-4" />
+                      Send to Site
+                    </Button>
+                  )}
 
                   {waybill.type === 'return' && waybill.status === 'outstanding' && onProcessReturn && (
                     <Button
