@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   LayoutDashboard, 
   Package, 
@@ -8,7 +9,8 @@ import {
   ShoppingCart, 
   Settings,
   MapPin,
-  PlusCircle
+  PlusCircle,
+  LogOut
 } from "lucide-react";
 
 interface SidebarProps {
@@ -17,6 +19,8 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+  const { logout } = useAuth();
+  
   const menuItems = [
     {
       id: "dashboard",
@@ -92,6 +96,17 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           </Button>
         ))}
       </nav>
+      
+      <div className="p-3 md:p-4 border-t border-border">
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base text-destructive hover:text-destructive hover:bg-destructive/10"
+          onClick={logout}
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </Button>
+      </div>
     </div>
   );
 };
