@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  login: (username: string, password: string) => boolean;
+  login: (username: string, password: string) => { success: boolean; message?: string };
+  signup: (username: string, password: string, confirmPassword: string) => { success: boolean; message?: string };
   logout: () => void;
 }
 
@@ -25,13 +26,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAuthenticated(loggedIn);
   }, []);
 
-  const login = (username: string, password: string): boolean => {
+  const login = (username: string, password: string): { success: boolean; message?: string } => {
+    // Check default admin
     if (username === 'admin' && password === 'admin') {
       setIsAuthenticated(true);
       localStorage.setItem('isAuthenticated', 'true');
-      return true;
+      return { success: true };
     }
-    return false;
+    
+    // Check stored admins
+    const storedAdmins = JSON.parse(localStorage.getItem('adminAccounts') || '[]');
+    const foundAdmin = storedAdmins.find((admin: any) => admin.username === username && admin.password === password);
+    
+    if (foundAdmin) {
+      setIsAuthenticated(true);
+      localStorage.setItem('isAuthenticated', 'true');
+      return { success: true };
+    }
+    
+    return { success: false, message: 'Invalid credentials' };
+  };
+
+  const signup = (username: string, password: string, confirmPassword: string): { success: boolean; message?: string } => {
+    if (password !== confirmPassword) {
+      return { success: false, message: 'Passwords do not match' };
+    }
+    
+    if (password.length < 4) {
+      return { success: false, message: 'Password must be at least 4 characters' };
+    }
+    
+    // Check if username already exists
+    const storedAdmins = JSON.parse(localStorage.getItem('adminAccounts') || '[]');
+    const existingAdmin = storedAdmins.find((admin: any) => admin.username === username);
+    
+    if (existingAdmin || username === 'admin') {
+      return { success: false, message: 'Username already exists' };
+    }
+    
+    // Create new admin account
+    const newAdmin = { username, password };
+    const updatedAdmins = [...storedAdmins, newAdmin];
+    localStorage.setItem('adminAccounts', JSON.stringify(updatedAdmins));
+    
+    return { success: true, message: 'Admin account created successfully' };
   };
 
   const logout = () => {
@@ -40,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );
