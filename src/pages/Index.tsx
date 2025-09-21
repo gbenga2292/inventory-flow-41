@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Dashboard } from "@/components/dashboard/Dashboard";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Menu } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { AssetTable } from "@/components/assets/AssetTable";
 import { AddAssetForm } from "@/components/assets/AddAssetForm";
 import { WaybillList } from "@/components/waybills/WaybillList";
@@ -24,7 +28,9 @@ import { SitesPage } from "@/components/sites/SitesPage";
 
 const Index = () => {
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showWaybillDocument, setShowWaybillDocument] = useState<Waybill | null>(null);
   const [showReturnWaybillDocument, setShowReturnWaybillDocument] = useState<Waybill | null>(null);
   const [showReturnForm, setShowReturnForm] = useState<Waybill | null>(null);
@@ -750,18 +756,51 @@ const Index = () => {
 
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
-      <main className="flex-1 overflow-y-auto p-6">
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      )}
+      
+      {/* Mobile Header */}
+      {isMobile && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border p-4 flex items-center justify-between">
+          <h1 className="text-lg font-bold bg-gradient-primary bg-clip-text text-transparent">
+            DCEL Asset Manager
+          </h1>
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0">
+              <Sidebar 
+                activeTab={activeTab} 
+                onTabChange={(tab) => {
+                  setActiveTab(tab);
+                  setMobileMenuOpen(false);
+                }} 
+              />
+            </SheetContent>
+          </Sheet>
+        </div>
+      )}
+      
+      <main className={cn(
+        "flex-1 overflow-y-auto p-4 md:p-6",
+        isMobile && "pt-20"
+      )}>
         {isAssetInventoryTab && (
-          <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-            <div className="flex gap-4 w-full md:w-auto">
+          <div className="flex flex-col space-y-3 md:space-y-0 md:flex-row md:justify-between md:items-center mb-6">
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
               <BulkImportAssets onImport={handleImport} />
               <InventoryReport assets={assets} companySettings={companySettings} />
             </div>
             <Button
               variant="destructive"
               onClick={() => setShowClearDialog(true)}
-              className="w-full md:w-auto"
+              className="w-full sm:w-auto"
+              size={isMobile ? "lg" : "default"}
             >
               Clear All Assets
             </Button>

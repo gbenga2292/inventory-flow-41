@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,6 +44,7 @@ type SortField = 'name' | 'quantity' | 'location';
 type SortDirection = 'asc' | 'desc';
 
 export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTableProps) => {
+  const isMobile = useIsMobile();
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState<'all' | 'dewatering' | 'waterproofing'>('all');
   const [filterType, setFilterType] = useState<'all' | 'consumable' | 'non-consumable' | 'tools' | 'equipment'>('all');
@@ -243,21 +245,22 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
 
       {/* Table */}
       <div className="bg-card border-0 shadow-soft rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <SortableHeader field="name">Asset Name</SortableHeader>
-          <TableHead>Description</TableHead>
-          <SortableHeader field="quantity">Quantity</SortableHeader>
-          <TableHead>Missing</TableHead>
-          <TableHead>Damaged</TableHead>
-          <TableHead>Category</TableHead>
-          <TableHead>Type</TableHead>
-          <SortableHeader field="location">Location</SortableHeader>
-          <TableHead>Stock Level</TableHead>
-          <TableHead className="w-16">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <SortableHeader field="name">Asset Name</SortableHeader>
+                {!isMobile && <TableHead>Description</TableHead>}
+                <SortableHeader field="quantity">Qty</SortableHeader>
+                {!isMobile && <TableHead>Missing</TableHead>}
+                {!isMobile && <TableHead>Damaged</TableHead>}
+                {!isMobile && <TableHead>Category</TableHead>}
+                {!isMobile && <TableHead>Type</TableHead>}
+                <SortableHeader field="location">Location</SortableHeader>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-16">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
           <TableBody>
             {filteredAndSortedAssets.map((asset) => (
               <TableRow key={asset.id} className="hover:bg-muted/30 transition-colors">
@@ -271,102 +274,112 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                   ) : (
                     asset.name
                   )}
-                </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Input
-                      value={editingData.description || ''}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, description: e.target.value }))}
-                      className="h-8"
-                      placeholder="Description"
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">{asset.description || '-'}</span>
+                 </TableCell>
+                 
+                 {!isMobile && (
+                   <TableCell>
+                     {editingId === asset.id ? (
+                       <Input
+                         value={editingData.description || ''}
+                         onChange={(e) => setEditingData(prev => ({ ...prev, description: e.target.value }))}
+                         className="h-8"
+                         placeholder="Description"
+                       />
+                     ) : (
+                       <span className="text-muted-foreground">{asset.description || '-'}</span>
+                     )}
+                   </TableCell>
+                 )}
+                 
+                 <TableCell>
+                   {editingId === asset.id ? (
+                     <Input
+                       type="number"
+                       value={editingData.quantity || 0}
+                       onChange={(e) => setEditingData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 0 }))}
+                       className="h-8 w-16 md:w-20"
+                       min="0"
+                     />
+                   ) : (
+                     <span className="font-semibold text-primary">{asset.quantity}</span>
+                   )}
+                 </TableCell>
+                 
+                 {!isMobile && (
+                   <TableCell>
+                     {editingId === asset.id ? (
+                       <Input
+                         value={editingData.missingCount?.toString() || '0'}
+                         onChange={(e) => setEditingData(prev => ({ ...prev, missingCount: parseInt(e.target.value) || 0 }))}
+                         className="h-8 w-20"
+                         type="number"
+                         min={0}
+                       />
+                     ) : (
+                       asset.missingCount || 0
+                     )}
+                   </TableCell>
+                 )}
+                 
+                 {!isMobile && (
+                   <TableCell>
+                     {editingId === asset.id ? (
+                       <Input
+                         value={editingData.damagedCount?.toString() || '0'}
+                         onChange={(e) => setEditingData(prev => ({ ...prev, damagedCount: parseInt(e.target.value) || 0 }))}
+                         className="h-8 w-20"
+                         type="number"
+                         min={0}
+                       />
+                      ) : (
+                        asset.damagedCount || 0
+                      )}
+                    </TableCell>
                   )}
-                </TableCell>
                 
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Input
-                      type="number"
-                      value={editingData.quantity || 0}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 0 }))}
-                      className="h-8 w-20"
-                      min="0"
-                    />
-                  ) : (
-                    <span className="font-semibold text-primary">{asset.quantity}</span>
-                  )}
-                </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Input
-                      value={editingData.missingCount?.toString() || '0'}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, missingCount: parseInt(e.target.value) || 0 }))}
-                      className="h-8 w-20"
-                      type="number"
-                      min={0}
-                    />
-                  ) : (
-                    asset.missingCount || 0
-                  )}
-                </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Input
-                      value={editingData.damagedCount?.toString() || '0'}
-                      onChange={(e) => setEditingData(prev => ({ ...prev, damagedCount: parseInt(e.target.value) || 0 }))}
-                      className="h-8 w-20"
-                      type="number"
-                      min={0}
-                    />
-                  ) : (
-                    asset.damagedCount || 0
-                  )}
-                </TableCell>
-                
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Select
-                      value={editingData.category || asset.category}
-                      onValueChange={(value: any) => setEditingData(prev => ({ ...prev, category: value }))}
-                    >
-                      <SelectTrigger className="h-8 w-32">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="dewatering">Dewatering</SelectItem>
-                        <SelectItem value="waterproofing">Waterproofing</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Badge variant="outline">{asset.category}</Badge>
-                  )}
-                </TableCell>
+                 {!isMobile && (
+                   <TableCell>
+                     {editingId === asset.id ? (
+                       <Select
+                         value={editingData.category || asset.category}
+                         onValueChange={(value: any) => setEditingData(prev => ({ ...prev, category: value }))}
+                       >
+                         <SelectTrigger className="h-8 w-32">
+                           <SelectValue />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="dewatering">Dewatering</SelectItem>
+                           <SelectItem value="waterproofing">Waterproofing</SelectItem>
+                         </SelectContent>
+                       </Select>
+                     ) : (
+                       <Badge variant="outline">{asset.category}</Badge>
+                     )}
+                   </TableCell>
+                 )}
 
-                <TableCell>
-                  {editingId === asset.id ? (
-                    <Select
-                      value={editingData.type || asset.type}
-                      onValueChange={(value: any) => setEditingData(prev => ({ ...prev, type: value }))}
-                    >
-                      <SelectTrigger className="h-8 w-32">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="equipment">Equipment</SelectItem>
-                        <SelectItem value="tools">Tools</SelectItem>
-                        <SelectItem value="consumable">Consumable</SelectItem>
-                        <SelectItem value="non-consumable">Non-Consumable</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Badge variant="secondary">{asset.type}</Badge>
-                  )}
-                </TableCell>
+                 {!isMobile && (
+                   <TableCell>
+                     {editingId === asset.id ? (
+                       <Select
+                         value={editingData.type || asset.type}
+                         onValueChange={(value: any) => setEditingData(prev => ({ ...prev, type: value }))}
+                       >
+                         <SelectTrigger className="h-8 w-32">
+                           <SelectValue />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="equipment">Equipment</SelectItem>
+                           <SelectItem value="tools">Tools</SelectItem>
+                           <SelectItem value="consumable">Consumable</SelectItem>
+                           <SelectItem value="non-consumable">Non-Consumable</SelectItem>
+                         </SelectContent>
+                       </Select>
+                     ) : (
+                       <Badge variant="secondary">{asset.type}</Badge>
+                     )}
+                   </TableCell>
+                 )}
 
                 <TableCell>
                   {editingId === asset.id ? (
@@ -423,7 +436,8 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+         </Table>
+        </div>
 
         {/* Empty State */}
         {filteredAndSortedAssets.length === 0 && (

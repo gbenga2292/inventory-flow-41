@@ -66,23 +66,23 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   ];
 
   return (
-    <div className="w-64 bg-card border-r border-border h-full shadow-soft">
-      <div className="p-6 border-b border-border">
-        <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+    <div className="w-64 bg-card border-r border-border h-full shadow-soft flex flex-col">
+      <div className="p-4 md:p-6 border-b border-border">
+        <h1 className="text-lg md:text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
           DCEL Asset Manager
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-xs md:text-sm text-muted-foreground mt-1">
           Inventory & Logistics
         </p>
       </div>
       
-      <nav className="p-4 space-y-2">
+      <nav className="p-3 md:p-4 space-y-1 md:space-y-2 flex-1 overflow-y-auto">
         {menuItems.map((item) => (
           <Button
             key={item.id}
             variant={activeTab === item.id ? "default" : "ghost"}
             className={cn(
-              "w-full justify-start gap-3 h-11",
+              "w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base",
               activeTab === item.id && "bg-gradient-primary shadow-medium"
             )}
             onClick={() => onTabChange(item.id)}
