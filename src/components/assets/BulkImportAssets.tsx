@@ -54,10 +54,7 @@ export const BulkImportAssets = ({ onImport }: BulkImportAssetsProps) => {
         Bulk Import
       </Button>
       {error && <p className="text-destructive mt-2">{error}</p>}
-      <div className="mt-2 text-sm text-muted-foreground">
-        <p>Excel file should have columns: name, quantity, unitOfMeasurement, category, type, location, description.</p>
-        <p>Ensure the first row contains these headers exactly.</p>
-      </div>
+      
     </>
   );
 };
