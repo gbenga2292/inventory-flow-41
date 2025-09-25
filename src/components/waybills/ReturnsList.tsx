@@ -11,17 +11,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Waybill } from "@/types/asset";
+import { Waybill, Site } from "@/types/asset";
 import { Search, Eye, RotateCcw, FileText, Trash2 } from "lucide-react";
 
 interface ReturnsListProps {
   waybills: Waybill[];
+  sites: Site[];
   onViewWaybill: (waybill: Waybill) => void;
   onProcessReturn?: (returnData: any) => void;
   onDeleteWaybill?: (waybill: Waybill) => void;
 }
 
-export const ReturnsList = ({ waybills, onViewWaybill, onProcessReturn, onDeleteWaybill }: ReturnsListProps) => {
+export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, onDeleteWaybill }: ReturnsListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -47,6 +48,11 @@ export const ReturnsList = ({ waybills, onViewWaybill, onProcessReturn, onDelete
       return items.map(item => `${item.quantity}x ${item.assetName}`).join(', ');
     }
     return `${items.slice(0, 2).map(item => `${item.quantity}x ${item.assetName}`).join(', ')} +${items.length - 2} more`;
+  };
+
+  const getSiteName = (siteId: string) => {
+    const site = sites.find(s => s.id === siteId);
+    return site ? site.name : 'Unknown Site';
   };
 
   return (
@@ -87,7 +93,7 @@ export const ReturnsList = ({ waybills, onViewWaybill, onProcessReturn, onDelete
                   <TableHead>Driver</TableHead>
                   <TableHead className="w-[120px]">Vehicle</TableHead>
                   <TableHead className="w-[120px]">Issue Date</TableHead>
-                  <TableHead className="w-[120px]">Expected Return</TableHead>
+                  <TableHead className="w-[120px]">Return From</TableHead>
                   <TableHead className="w-[120px]">Status</TableHead>
                   <TableHead className="w-[150px]">Items</TableHead>
                   <TableHead className="w-[120px]">Actions</TableHead>
@@ -100,7 +106,7 @@ export const ReturnsList = ({ waybills, onViewWaybill, onProcessReturn, onDelete
                     <TableCell>{waybill.driverName}</TableCell>
                     <TableCell>{waybill.vehicle}</TableCell>
                     <TableCell>{waybill.issueDate.toLocaleDateString()}</TableCell>
-                    <TableCell>{waybill.expectedReturnDate ? waybill.expectedReturnDate.toLocaleDateString() : '-'}</TableCell>
+                    <TableCell>{getSiteName(waybill.siteId)}</TableCell>
                     <TableCell>{getStatusBadge(waybill.status)}</TableCell>
                     <TableCell className="text-sm max-w-[150px] truncate">
                       {getItemsSummary(waybill.items)}

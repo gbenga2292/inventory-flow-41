@@ -396,21 +396,39 @@ const Index = () => {
   };
 
   const handleDeleteWaybill = (waybill: Waybill) => {
-    // Reverse asset changes: increase quantities and remove siteId
-    waybill.items.forEach(item => {
-      setAssets(prev => prev.map(asset =>
-        asset.id === item.assetId
-          ? { ...asset, quantity: asset.quantity + item.quantity, siteId: undefined, updatedAt: new Date() }
-          : asset
-      ));
-    });
+    if (waybill.type === 'return') {
+      // For return waybills: reverse by subtracting from office quantity and adding back to site
+      waybill.items.forEach(item => {
+        setAssets(prev => prev.map(asset =>
+          asset.id === item.assetId
+            ? { ...asset, quantity: asset.quantity - item.quantity, siteId: waybill.siteId, updatedAt: new Date() }
+            : asset
+        ));
+      });
 
-    setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
+      setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
 
-    toast({
-      title: "Waybill Deleted",
-      description: `Waybill ${waybill.id} deleted successfully`
-    });
+      toast({
+        title: "Return Deleted",
+        description: `Return ${waybill.id} deleted successfully. Items added back to site.`
+      });
+    } else {
+      // For regular waybills: reverse by increasing quantities and removing siteId
+      waybill.items.forEach(item => {
+        setAssets(prev => prev.map(asset =>
+          asset.id === item.assetId
+            ? { ...asset, quantity: asset.quantity + item.quantity, siteId: undefined, updatedAt: new Date() }
+            : asset
+        ));
+      });
+
+      setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
+
+      toast({
+        title: "Waybill Deleted",
+        description: `Waybill ${waybill.id} deleted successfully`
+      });
+    }
   };
 
   const handleSentToSite = (waybill: Waybill) => {
@@ -436,7 +454,7 @@ const Index = () => {
     expectedReturnDate?: Date;
   }) => {
     const newReturnWaybill = {
-      id: `WB${Date.now().toString().slice(-6)}`,
+      id: `RB${Date.now().toString().slice(-6)}`,
       items: waybillData.items as WaybillItem[],
       siteId: waybillData.siteId,
       driverName: waybillData.driverName,
@@ -634,6 +652,7 @@ const Index = () => {
       case "waybills":
         return <WaybillList
           waybills={waybills.filter(wb => wb.type === 'waybill')}
+          sites={sites}
           onViewWaybill={handleViewWaybill}
           onInitiateReturn={handleInitiateReturn}
           onDeleteWaybill={handleDeleteWaybill}
@@ -643,6 +662,7 @@ const Index = () => {
       case "returns":
         return <ReturnsList
           waybills={waybills.filter(wb => wb.type === 'return')}
+          sites={sites}
           onViewWaybill={(waybill) => {
             setShowReturnWaybillDocument(waybill);
           }}

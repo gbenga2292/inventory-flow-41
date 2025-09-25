@@ -11,11 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Waybill } from "@/types/asset";
+import { Waybill, Site } from "@/types/asset";
 import { Search, Eye, RotateCcw, FileText, Trash2, Send } from "lucide-react";
 
 interface WaybillListProps {
   waybills: Waybill[];
+  sites: Site[];
   onViewWaybill: (waybill: Waybill) => void;
   onInitiateReturn?: (waybill: Waybill) => void;
   onProcessReturn?: (returnData: any) => void;
@@ -24,7 +25,7 @@ interface WaybillListProps {
   disableDelete?: boolean;
 }
 
-export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite, disableDelete }: WaybillListProps) => {
+export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite, disableDelete }: WaybillListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -52,6 +53,11 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
       return items.map(item => `${item.quantity}x ${item.assetName}`).join(', ');
     }
     return `${items.slice(0, 2).map(item => `${item.quantity}x ${item.assetName}`).join(', ')} +${items.length - 2} more`;
+  };
+
+  const getSiteName = (siteId: string) => {
+    const site = sites.find(s => s.id === siteId);
+    return site ? site.name : 'Unknown Site';
   };
 
   return (
@@ -92,7 +98,7 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
                   <TableHead>Driver</TableHead>
                   <TableHead className="w-[120px]">Vehicle</TableHead>
                   <TableHead className="w-[120px]">Issue Date</TableHead>
-                  <TableHead className="w-[120px]">Expected Return</TableHead>
+                  <TableHead className="w-[120px]">Sent to</TableHead>
                   <TableHead className="w-[120px]">Status</TableHead>
                   <TableHead className="w-[150px]">Items</TableHead>
                   <TableHead className="w-[100px]">Actions</TableHead>
@@ -105,7 +111,7 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
                     <TableCell>{waybill.driverName}</TableCell>
                     <TableCell>{waybill.vehicle}</TableCell>
                     <TableCell>{waybill.issueDate.toLocaleDateString()}</TableCell>
-                    <TableCell>{waybill.expectedReturnDate ? waybill.expectedReturnDate.toLocaleDateString() : '-'}</TableCell>
+                    <TableCell>{getSiteName(waybill.siteId)}</TableCell>
                     <TableCell>{getStatusBadge(waybill.status)}</TableCell>
                     <TableCell className="text-sm max-w-[150px] truncate">
                       {getItemsSummary(waybill.items)}
