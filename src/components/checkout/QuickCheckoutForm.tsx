@@ -246,17 +246,7 @@ export const QuickCheckoutForm = ({
                       </Button>
                       {onDeleteCheckout && (
                         <Button
-                          onClick={() => {
-                            if (isAuthenticated) {
-                              toast({
-                                title: "Action Not Allowed",
-                                description: "You cannot delete checkout items when logged in.",
-                                variant: "destructive",
-                              });
-                              return;
-                            }
-                            onDeleteCheckout(checkout.id);
-                          }}
+                          onClick={() => onDeleteCheckout(checkout.id)}
                           size="sm"
                           variant="destructive"
                           className="px-3"
