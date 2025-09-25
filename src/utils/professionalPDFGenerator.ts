@@ -13,101 +13,156 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
   
-  // Colors
-  const primaryColor = '#2563eb';
-  const textColor = '#374151';
-  const lightGray = '#f3f4f6';
+  // Set Times New Roman font
+  pdf.setFont('times', 'normal');
   
-  // Company Logo placeholder (if available)
-  if (companySettings.logo) {
-    try {
-      // Add logo - you would need to load the actual image
-      pdf.addImage(companySettings.logo, 'PNG', 20, 15, 30, 30);
-    } catch (error) {
-      console.warn('Could not load company logo:', error);
+  const site = sites.find(s => s.id === waybill.siteId);
+  const fromLocation = 'DCEL Warehouse';
+  const toLocation = site?.name || 'Client Site';
+  
+  // Function to render header (logo, title, waybill no/date/driver/vehicle left-aligned)
+  const renderHeader = () => {
+    let headerY = 20;
+    
+    // Company Logo or placeholder circle (top-left)
+    const logoWidth = 85;
+    const logoHeight = 30;
+    const logoY = headerY + 5; // Slight offset for better alignment
+    if (companySettings.logo) {
+      try {
+        pdf.addImage(companySettings.logo, 'PNG', 20, logoY, logoWidth, logoHeight);
+      } catch (error) {
+        console.warn('Could not load company logo:', error);
+        // Fallback circle
+        pdf.setFillColor(200, 200, 200);
+        pdf.circle(37.5, logoY + 17.5, 17.5, 'F');
+        pdf.setFontSize(9);
+        pdf.setFont('times', 'bold');
+        pdf.text('DCEL', 30, logoY + 22);
+      }
+    } else {
+      // Simple circle placeholder
+      pdf.setFillColor(200, 200, 200);
+      pdf.circle(37.5, logoY + 17.5, 17.5, 'F');
+      pdf.setFontSize(9);
+      pdf.setFont('times', 'bold');
+      pdf.text('DCEL', 30, logoY + 22);
+    }
+    
+
+    // Title below, centered
+    headerY += 45; // Space after logo/company row (adjusted for smaller logo)
+    pdf.setFontSize(24);
+    pdf.setFont('times', 'bold');
+    const title = type === 'return' ? 'RETURNS' : 'WAYBILL';
+    const titleWidth = pdf.getTextWidth(title);
+    pdf.text(title, (pageWidth - titleWidth) / 2, headerY);
+    
+    headerY += 20;
+    
+    pdf.setFontSize(12);
+    pdf.setFont('times', 'bold');
+
+    // Waybill No (left-aligned, bold)
+    pdf.text(`Waybill No: ${waybill.id}`, 20, headerY);
+    headerY += 8;
+
+    // Date (left-aligned, bold)
+    const getOrdinal = (n: number) => {
+      const s = ["th", "st", "nd", "rd"];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    };
+    const day = waybill.issueDate.getDate();
+    const monthYear = waybill.issueDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const dateText = `${getOrdinal(day)} ${monthYear}`;
+    pdf.text(`Date: ${dateText}`, 20, headerY);
+    headerY += 8;
+
+    // Driver Name (left-aligned, bold)
+    pdf.text(`Driver Name: ${waybill.driverName}`, 20, headerY);
+    headerY += 8;
+
+    // Vehicle (left-aligned, bold)
+    if (waybill.vehicle) {
+      pdf.text(`Vehicle: ${waybill.vehicle}`, 20, headerY);
+      headerY += 8;
+    }
+    
+    headerY += 5;
+    
+    return headerY;
+  };
+
+  // Function to render footer (on every page bottom)
+  const renderFooter = () => {
+    const footerY = pageHeight - 30;
+    
+    // Signed (left-aligned)
+    pdf.setFontSize(12);
+    pdf.setFont('times', 'bold');
+    pdf.text('Signed', 20, footerY);
+    
+    // Underline (left-aligned, 100mm wide)
+    pdf.setDrawColor(0, 0, 0);
+    pdf.line(20, footerY + 2, 120, footerY + 2);
+    
+    // Company name below (left-aligned, together as footer)
+    pdf.setFontSize(12);
+    pdf.setFont('times', 'italic');
+    pdf.text(companySettings.companyName || 'Dewatering Construction Ltd', 20, footerY + 8);
+  };
+
+  let yPos = renderHeader();
+
+  // Subtitle (centered, only on first page, multi-line if needed)
+  const capitalizedService = waybill.service.charAt(0).toUpperCase() + waybill.service.slice(1);
+  const firstPageSubtitle = type === 'return'
+    ? `Materials Returns for ${capitalizedService} from ${toLocation} to ${fromLocation}`
+    : `Materials Waybill for ${capitalizedService} from ${fromLocation} to ${toLocation}`;
+  
+  const splitFirstSubtitle = pdf.splitTextToSize(firstPageSubtitle, pageWidth - 40);
+  pdf.setFontSize(14);
+  pdf.setFont('times', 'bold');
+  const maxSubtitleWidth = Math.max(...splitFirstSubtitle.map(line => pdf.getTextWidth(line)));
+  const subtitleX = (pageWidth - maxSubtitleWidth) / 2;
+  pdf.text(splitFirstSubtitle, subtitleX, yPos);
+  pdf.setFontSize(12);
+  pdf.setFont('times', 'normal');
+  yPos += splitFirstSubtitle.length * 6 + 10;
+
+  // Render footer on first page
+  renderFooter();
+
+  // Items List (normal font)
+  pdf.setFont('times', 'normal');
+  if (waybill.items.length === 0) {
+    // For no items, add "No items listed" after subtitle, before footer (but footer fixed, so place above footer space)
+    const noItemsY = pageHeight - 50;
+    pdf.text('No items listed', 20, noItemsY);
+  } else {
+    let currentY = yPos;
+    
+    waybill.items.forEach((item, index) => {
+      if (currentY > pageHeight - 60) { // Leave space for footer
+        pdf.addPage();
+        currentY = renderHeader(); // Header without subtitle on subsequent pages
+        renderFooter(); // Footer on every page
+      }
+      
+      const itemText = `${index + 1}. ${item.assetName} (${item.quantity})`;
+      pdf.text(itemText, 20, currentY);
+      currentY += 6;
+    });
+    
+    // Ensure footer on last page if not already (but since loop checks, it should be)
+    if (currentY > pageHeight - 60) {
+      renderFooter();
     }
   }
   
-  // Company Header
-  pdf.setFontSize(20);
-  pdf.setTextColor(primaryColor);
-  pdf.setFont('helvetica', 'bold');
-  pdf.text(companySettings.companyName, 60, 25);
-  
-  pdf.setFontSize(10);
-  pdf.setTextColor(textColor);
-  pdf.setFont('helvetica', 'normal');
-  pdf.text(companySettings.address, 60, 32);
-  pdf.text(`Phone: ${companySettings.phone} | Email: ${companySettings.email}`, 60, 38);
-  
-  // Document Title
-  pdf.setFontSize(24);
-  pdf.setTextColor(textColor);
-  pdf.setFont('helvetica', 'bold');
-  const title = type === 'return' ? 'RETURN' : 'WAYBILL';
-  const titleWidth = pdf.getTextWidth(title);
-  pdf.text(title, (pageWidth - titleWidth) / 2, 60);
-  
-  // Document Information
-  const site = sites.find(s => s.id === waybill.siteId);
-  
-  pdf.setFontSize(12);
-  pdf.setFont('helvetica', 'normal');
-  
-  let yPos = 80;
-  
-  // Date
-  pdf.text(`Date: ${waybill.issueDate.toLocaleDateString('en-GB')}`, 20, yPos);
-  yPos += 8;
-  
-  // Driver's Name
-  pdf.text(`Driver's Name: ${waybill.driverName}`, 20, yPos);
-  yPos += 8;
-  
-  // Vehicle
-  if (waybill.vehicle) {
-    pdf.text(`Vehicle: ${waybill.vehicle}`, 20, yPos);
-    yPos += 8;
-  }
-  
-  // Purpose/Description
-  yPos += 5;
-  const purposeText = type === 'return' 
-    ? `Materials return for ${waybill.service} materials from ${site?.name || 'Unknown Site'} to ${companySettings.companyName} Warehouse`
-    : `Materials issued for ${waybill.service} from ${companySettings.companyName} Warehouse to ${site?.name || 'Unknown Site'}`;
-  
-  pdf.setFont('helvetica', 'normal');
-  const splitPurpose = pdf.splitTextToSize(purposeText, pageWidth - 40);
-  pdf.text(splitPurpose, 20, yPos);
-  yPos += splitPurpose.length * 6 + 10;
-  
-  // Items List
-  waybill.items.forEach((item, index) => {
-    const itemText = `${index + 1}. ${item.assetName} (${item.quantity})`;
-    pdf.text(itemText, 20, yPos);
-    yPos += 8;
-  });
-  
-  // Signature area
-  yPos = pageHeight - 80;
-  
-  // Signature box
-  pdf.setDrawColor(200, 200, 200);
-  pdf.circle(50, yPos - 10, 25); // Circular signature area
-  
-  pdf.setFontSize(10);
-  pdf.setFont('helvetica', 'bold');
-  pdf.text('Signed', 45, yPos + 20);
-  
-  // Footer
-  pdf.setFontSize(12);
-  pdf.setFont('helvetica', 'bold');
-  pdf.text(`${companySettings.companyName}.`, 20, pageHeight - 20);
-  
-  // Save the PDF
-  const fileName = type === 'return' 
-    ? `Return_waybill_for_${site?.name?.replace(/\s+/g, '_') || 'Unknown_Site'}.pdf`
-    : `Waybill_for_${site?.name?.replace(/\s+/g, '_') || 'Unknown_Site'}.pdf`;
-  
-  pdf.save(fileName);
+  // Return the PDF instance for external handling (save/print)
+  const fileName = `${type === 'return' ? 'Return' : 'Waybill'}_for_${waybill.service}_${toLocation.replace(/\s+/g, '_')}.pdf`;
+  pdf.internal.filename = fileName; // Store filename for external use
+  return pdf;
 };

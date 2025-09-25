@@ -19,3 +19,46 @@
 - Date format: Use Intl.DateTimeFormat for 'en-GB' {day: 'numeric', month: 'short', year: '2-digit'} e.g., "14-Jul-24".
 - No logo in image, so omit unless companySettings.logo provided (add optional img if present).
 - Changes isolated to WaybillDocument.tsx; no dependencies to edit.
+
+---
+
+# Update PDF Generation to Match Provided Layout
+
+## Steps:
+
+- [x] Set font to 'times' (Times New Roman) for all text; use bold variant where needed (title, company name, signed).
+- [x] Header: If companySettings.logo (base64), addImage top-left small (20x20); else, draw simple circle (pdf.circle) with "DCEL" text inside. Below: companyName left-aligned, fontSize 16, bold.
+- [x] Title: Centered "WAYBILL" (or "RETURN WAYBILL" for type='return'), fontSize 24, bold, positioned at y=50.
+- [x] Date: Right-aligned near top-right, "Date: [dd MMM yy]" using Intl.DateTimeFormat 'en-GB', fontSize 12.
+- [x] Driver/Vehicle: Left-aligned below title, "Driver Name: [driverName]", "Vehicle: [vehicle]" if present, fontSize 12.
+- [x] Subtitle: Centered below driver, dynamic: For waybill – "Materials Waybill for [waybill.service] from DCEL Warehouse to [site?.name || 'Client Site']"; For return – "Materials Return Waybill for [waybill.service] from [site?.name || 'Client Site'] to DCEL Warehouse". SplitTextToSize if long, fontSize 14, normal.
+- [x] Items List: Left-aligned below subtitle, numbered: `${index+1}. ${item.assetName} (${item.quantity})`, fontSize 12, increment y by 6mm. Handle page breaks if >10 items.
+- [x] Signature: After items, centered "Signed", draw underline line (pdf.line from x=50 to 150, y), fontSize 12, bold.
+- [x] Footer: Bottom center, companyName, fontSize 12, italic.
+- [x] General: Black text only (no colors), 20mm margins, A4 portrait. Remove old sections (address/phone, circular sig, multi-line purpose).
+- [x] Update filename: e.g., `${type === 'return' ? 'Return' : 'Waybill'}_for_${waybill.service}_${site?.name?.replace(/\s+/g, '_') || 'site'}.pdf`.
+- [x] Edge Cases: If no site, "Unknown Site"; if no items, "No items listed"; for return, use original quantity.
+- [ ] Verify: Generate PDF from app, check matches image (font, layout, subtitle, list, no extras).
+
+## Notes:
+- Use waybill.service for [service] (e.g., "Tiling").
+- From: Hardcode "DCEL Warehouse" (default as per feedback).
+- To: site.name (e.g., "Ijebu Ode").
+- Changes isolated to professionalPDFGenerator.ts.
+
+---
+
+# PDF Fixes Based on Feedback
+
+## Steps:
+
+- [x] Resize logo to 25x25 square (auto-fit without squeezing).
+- [x] Confirm alignments: Date right, driver/vehicle left, signature left.
+- [x] Make subtitle bold fontSize 14.
+- [x] Enhance multi-page: Continue items numbering with repeating header on new pages (sig/footer only on last page).
+
+## Notes:
+- Header repeat includes logo/company/title/date/driver/subtitle on each page.
+- Numbering sequential across pages.
+- Sig left-aligned with 100mm underline.
+- Footer centered on last page only.

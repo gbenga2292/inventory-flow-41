@@ -15,16 +15,35 @@ interface ReturnWaybillDocumentProps {
 
 export const ReturnWaybillDocument = ({ waybill, sites, companySettings, onClose }: ReturnWaybillDocumentProps) => {
   const handlePrint = () => {
-    window.print();
-  };
-
-  const handleDownloadPDF = () => {
-    generateProfessionalPDF({
+    const pdf = generateProfessionalPDF({
       waybill,
       companySettings,
       sites,
       type: 'return'
     });
+    const blob = pdf.output('blob');
+    const url = URL.createObjectURL(blob);
+    const printWindow = window.open(url, '_blank');
+    if (printWindow) {
+      printWindow.onload = () => {
+        printWindow.print();
+        printWindow.onafterprint = () => {
+          printWindow.close();
+          URL.revokeObjectURL(url);
+        };
+      };
+    }
+  };
+
+  const handleDownloadPDF = () => {
+    const pdf = generateProfessionalPDF({
+      waybill,
+      companySettings,
+      sites,
+      type: 'return'
+    });
+    const fileName = `Return_Waybill_${waybill.id}.pdf`;
+    pdf.save(fileName);
   };
 
   const getStatusBadge = (status: Waybill['status']) => {
