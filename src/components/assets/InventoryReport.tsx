@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Asset, CompanySettings } from "@/types/asset";
-import { FileText } from "lucide-react";
+import { FileText, Download } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -12,8 +15,11 @@ interface InventoryReportProps {
 
 export const InventoryReport = ({ assets, companySettings }: InventoryReportProps) => {
   const [loading, setLoading] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedReport, setSelectedReport] = useState("all");
+  const [previewData, setPreviewData] = useState<{ assets: Asset[]; title: string } | null>(null);
 
-  const generateReport = (filterFn: (asset: Asset) => boolean, title: string) => {
+  const generateReport = (filteredAssets: Asset[], title: string) => {
     setLoading(true);
     const doc = new jsPDF();
 
@@ -30,8 +36,6 @@ export const InventoryReport = ({ assets, companySettings }: InventoryReportProp
     doc.text(companySettings?.companyName || "Company", 70, 20);
     doc.setFontSize(14);
     doc.text(title, 70, 30);
-
-    const filteredAssets = assets.filter(filterFn);
 
     const tableData = filteredAssets.map(asset => [
       asset.name,
@@ -55,17 +59,101 @@ export const InventoryReport = ({ assets, companySettings }: InventoryReportProp
     setLoading(false);
   };
 
+  const getFilter = (type: string) => {
+    switch (type) {
+      case "all": return () => true;
+      case "low": return (asset: Asset) => asset.quantity > 0 && asset.quantity < 3;
+      case "out": return (asset: Asset) => asset.quantity === 0;
+      case "missing": return (asset: Asset) => (asset.missingCount || 0) > 0;
+      case "damaged": return (asset: Asset) => (asset.damagedCount || 0) > 0;
+      default: return () => true;
+    }
+  };
+
+  const getTitle = (type: string) => {
+    switch (type) {
+      case "all": return "All Assets";
+      case "low": return "Low Stock Assets";
+      case "out": return "Out of Stock Assets";
+      case "missing": return "Missing Assets";
+      case "damaged": return "Damaged Assets";
+      default: return "Assets Report";
+    }
+  };
+
   return (
-    <div className="flex gap-2">
-      <Button variant="outline" className="gap-2" onClick={() => generateReport(() => true, "All Assets")} disabled={loading}>
+    <>
+      <Button variant="outline" className="gap-2" onClick={() => setIsDialogOpen(true)} disabled={loading}>
         <FileText className="h-4 w-4" />
-        Export All Assets
+        Export Report
       </Button>
-      <Button variant="outline" className="gap-2" onClick={() => generateReport(asset => asset.quantity < 10, "Low Stock Assets")} disabled={loading}>
-        <FileText className="h-4 w-4" />
-        Export Low Stock
-      </Button>
-      {/* Additional buttons for damaged, missing can be added similarly */}
-    </div>
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Export Inventory Report</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Select value={selectedReport} onValueChange={setSelectedReport}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select report type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Assets</SelectItem>
+                <SelectItem value="low">Low Stock Assets</SelectItem>
+                <SelectItem value="out">Out of Stock Assets</SelectItem>
+                <SelectItem value="missing">Missing Assets</SelectItem>
+                <SelectItem value="damaged">Damaged Assets</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={() => { setPreviewData({ assets: assets.filter(getFilter(selectedReport)), title: getTitle(selectedReport) }); setIsDialogOpen(false); }} disabled={loading}>
+              Generate Report
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!previewData} onOpenChange={() => setPreviewData(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{previewData?.title}</DialogTitle>
+          </DialogHeader>
+          {previewData && (
+            <div className="space-y-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Quantity</TableHead>
+                    <TableHead>Unit</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Description</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {previewData.assets.map((asset, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{asset.name}</TableCell>
+                      <TableCell>{asset.quantity}</TableCell>
+                      <TableCell>{asset.unitOfMeasurement}</TableCell>
+                      <TableCell>{asset.category}</TableCell>
+                      <TableCell>{asset.type}</TableCell>
+                      <TableCell>{asset.location || '-'}</TableCell>
+                      <TableCell>{asset.description || '-'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-end">
+                <Button onClick={() => { generateReport(previewData.assets, previewData.title); setPreviewData(null); }} disabled={loading}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };

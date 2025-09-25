@@ -3,12 +3,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Site, Asset, Waybill, WaybillItem, Employee } from "@/types/asset";
-import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, RotateCcw, Package } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Site, Asset, Waybill, WaybillItem, Employee, CompanySettings } from "@/types/asset";
+import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, Package, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import SiteForm from "./SiteForm";
 import { ReturnWaybillForm } from "../waybills/ReturnWaybillForm";
-import { ReturnForm } from "../waybills/ReturnForm";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 interface SitesPageProps {
   sites: Site[];
@@ -16,6 +20,7 @@ interface SitesPageProps {
   waybills: Waybill[];
   employees: Employee[];
   vehicles: string[];
+  companySettings?: CompanySettings;
   onAddSite: (site: Site) => void;
   onUpdateSite: (site: Site) => void;
   onDeleteSite: (siteId: string) => void;
@@ -38,8 +43,10 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   const [showItemsModal, setShowItemsModal] = useState(false);
   const [showReturnWaybillForm, setShowReturnWaybillForm] = useState(false);
-  const [showReturnForm, setShowReturnForm] = useState(false);
-  const [selectedWaybill, setSelectedWaybill] = useState<Waybill | null>(null);
+  const [showReportPreview, setShowReportPreview] = useState(false);
+  const [previewAssets, setPreviewAssets] = useState<Asset[]>([]);
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
   const handleAdd = () => {
     setEditingSite(null);
@@ -76,9 +83,34 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
     setShowReturnWaybillForm(true);
   };
 
-  const handleProcessReturn = (waybill: Waybill) => {
-    setSelectedWaybill(waybill);
-    setShowReturnForm(true);
+  const handleGenerateReport = (site: Site) => {
+    const siteAssets = assets.filter(asset => asset.siteId === site.id);
+    setPreviewAssets(siteAssets);
+    setShowReportPreview(true);
+  };
+
+  const generateReport = (assetsToReport: Asset[], title: string) => {
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.text("Site Materials Report", 20, 20);
+    doc.setFontSize(14);
+    doc.text(title, 20, 30);
+
+    const tableData = assetsToReport.map(asset => [
+      asset.name,
+      asset.quantity.toString()
+    ]);
+
+    autoTable(doc, {
+      startY: 40,
+      head: [['Name', 'Quantity']],
+      body: tableData,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [22, 160, 133] }
+    });
+
+    doc.save(`${title.replace(/\s+/g, '_').toLowerCase()}.pdf`);
   };
 
   return (
@@ -92,7 +124,17 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
             Manage project sites and locations
           </p>
         </div>
-        <Button onClick={handleAdd}>
+        <Button onClick={() => {
+          if (!isAuthenticated) {
+            toast({
+              title: "Login Required",
+              description: "Please log in to add a site.",
+              variant: "destructive",
+            });
+            return;
+          }
+          handleAdd();
+        }}>
           <Plus className="h-4 w-4 mr-2" />
           Add Site
         </Button>
@@ -166,13 +208,12 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                   Create Return Waybill
                 </Button>
                 <Button
-                  onClick={() => handleProcessReturn(waybills.find(w => w.siteId === selectedSite.id && w.status === 'return_initiated')!)}
+                  onClick={() => handleGenerateReport(selectedSite)}
                   variant="outline"
                   className="flex-1"
-                  disabled={!waybills.some(w => w.siteId === selectedSite.id && w.status === 'return_initiated')}
                 >
-                  <RotateCcw className="h-4 w-4 mr-2" />
-                  Process Return
+                  <FileText className="h-4 w-4 mr-2" />
+                  Generate Report
                 </Button>
               </div>
             </div>
@@ -193,13 +234,39 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
         />
       )}
 
-      {/* Return Form */}
-      {showReturnForm && selectedWaybill && (
-        <ReturnForm
-          waybill={selectedWaybill}
-          onSubmit={onProcessReturn}
-          onClose={() => setShowReturnForm(false)}
-        />
+      {/* Report Preview Dialog */}
+      {showReportPreview && selectedSite && (
+        <Dialog open={showReportPreview} onOpenChange={setShowReportPreview}>
+          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{selectedSite.name} - Materials Preview</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Quantity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {previewAssets.map((asset, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{asset.name}</TableCell>
+                      <TableCell>{asset.quantity}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-end">
+                <Button onClick={() => generateReport(previewAssets, `${selectedSite.name} Materials Report`)}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -225,11 +292,31 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleEdit(site)}>
+                      <DropdownMenuItem onClick={() => {
+                        if (!isAuthenticated) {
+                          toast({
+                            title: "Login Required",
+                            description: "Please log in to edit site.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        handleEdit(site);
+                      }}>
                         <Edit className="mr-2 h-4 w-4" />
                         Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleDelete(site.id)}>
+                      <DropdownMenuItem onClick={() => {
+                        if (!isAuthenticated) {
+                          toast({
+                            title: "Login Required",
+                            description: "Please log in to delete site.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        handleDelete(site.id);
+                      }}>
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </DropdownMenuItem>

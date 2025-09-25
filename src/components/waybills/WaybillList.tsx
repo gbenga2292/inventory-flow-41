@@ -13,9 +13,10 @@ interface WaybillListProps {
   onProcessReturn?: (returnData: any) => void;
   onDeleteWaybill?: (waybill: Waybill) => void;
   onSentToSite?: (waybill: Waybill) => void;
+  disableDelete?: boolean;
 }
 
-export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite }: WaybillListProps) => {
+export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite, disableDelete }: WaybillListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -164,6 +165,7 @@ export const WaybillList = ({ waybills, onViewWaybill, onInitiateReturn, onProce
                       onClick={() => onDeleteWaybill(waybill)}
                       variant="destructive"
                       className="gap-2"
+                      disabled={disableDelete}
                     >
                       <Trash2 className="h-4 w-4" />
                       Delete

@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import * as XLSX from "xlsx";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface BulkImportAssetsProps {
   onImport: (assets: any[]) => void;
@@ -10,6 +12,8 @@ interface BulkImportAssetsProps {
 export const BulkImportAssets = ({ onImport }: BulkImportAssetsProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -37,6 +41,14 @@ export const BulkImportAssets = ({ onImport }: BulkImportAssetsProps) => {
   };
 
   const handleClick = () => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Login Required",
+        description: "Please log in to perform bulk import.",
+        variant: "destructive",
+      });
+      return;
+    }
     fileInputRef.current?.click();
   };
 
@@ -49,7 +61,7 @@ export const BulkImportAssets = ({ onImport }: BulkImportAssetsProps) => {
         onChange={handleFileChange}
         style={{ display: "none" }}
       />
-      <Button variant="outline" className="gap-2" onClick={handleClick}>
+      <Button variant="outline" className="gap-2" onClick={handleClick} disabled={!isAuthenticated}>
         <Upload className="h-4 w-4" />
         Bulk Import
       </Button>

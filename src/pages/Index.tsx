@@ -25,9 +25,11 @@ import { InventoryReport } from "@/components/assets/InventoryReport";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogFooter } from "@/components/ui/dialog";
 import { SitesPage } from "@/components/sites/SitesPage";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Index = () => {
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -306,6 +308,14 @@ const Index = () => {
   }, [vehicles]);
 
   const handleAddAsset = (assetData: Omit<Asset, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please login to add assets",
+        variant: "destructive"
+      });
+      return;
+    }
     const newAsset: Asset = {
       ...assetData,
       id: Date.now().toString(),
@@ -322,6 +332,14 @@ const Index = () => {
   const handleDeleteAsset = (asset: Asset) => setDeletingAsset(asset);
 
   const handleSaveAsset = (updatedAsset: Asset) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please login to edit assets",
+        variant: "destructive"
+      });
+      return;
+    }
     const assetWithUpdatedDate = {
       ...updatedAsset,
       updatedAt: new Date()
@@ -333,6 +351,14 @@ const Index = () => {
   };
 
   const confirmDeleteAsset = () => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please login to delete assets",
+        variant: "destructive"
+      });
+      return;
+    }
     if (deletingAsset) {
       setAssets(prev => prev.filter(asset => asset.id !== deletingAsset.id));
       setDeletingAsset(null);
@@ -578,16 +604,24 @@ const Index = () => {
       case "assets":
         return <AssetTable
           assets={assets}
-          onEdit={handleEditAsset}
-          onDelete={handleDeleteAsset}
+          onEdit={isAuthenticated ? handleEditAsset : undefined}
+          onDelete={isAuthenticated ? handleDeleteAsset : undefined}
           onUpdateAsset={(updatedAsset) => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to update assets",
+                variant: "destructive"
+              });
+              return;
+            }
             setAssets(prev =>
               prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset))
             );
           }}
         />;
       case "add-asset":
-        return <AddAssetForm onAddAsset={handleAddAsset} sites={sites} />;
+        return isAuthenticated ? <AddAssetForm onAddAsset={handleAddAsset} sites={sites} /> : <div>You must be logged in to add assets.</div>;
       case "create-waybill":
         return <WaybillForm
           assets={assets}
@@ -604,6 +638,7 @@ const Index = () => {
           onInitiateReturn={handleInitiateReturn}
           onDeleteWaybill={handleDeleteWaybill}
           onSentToSite={handleSentToSite}
+          disableDelete={false}
         />;
       case "returns":
         return <ReturnsList
@@ -674,16 +709,61 @@ const Index = () => {
           quickCheckouts={quickCheckouts}
           onQuickCheckout={handleQuickCheckout}
           onReturnItem={handleReturnItem}
+          onDeleteCheckout={(checkoutId) => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to delete checkout items",
+                variant: "destructive"
+              });
+              return;
+            }
+            setQuickCheckouts(prev => prev.filter(c => c.id !== checkoutId));
+            toast({
+              title: "Checkout Deleted",
+              description: `Checkout item deleted successfully`
+            });
+          }}
         />;
       case "settings":
         return (
           <CompanySettings
             settings={companySettings}
-            onSave={setCompanySettings}
+            onSave={(settings) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to save company settings",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setCompanySettings(settings);
+            }}
             employees={employees}
-            onEmployeesChange={setEmployees}
+            onEmployeesChange={(emps) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage employees",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setEmployees(emps);
+            }}
             vehicles={vehicles}
-            onVehiclesChange={setVehicles}
+            onVehiclesChange={(vehs) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage vehicles",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setVehicles(vehs);
+            }}
           />
         );
       case "sites":
@@ -695,6 +775,14 @@ const Index = () => {
           employees={employees}
           vehicles={vehicles}
           onAddSite={site => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to add sites",
+                variant: "destructive"
+              });
+              return;
+            }
             setSites(prev => {
               const newSites = [...prev, site];
               localStorage.setItem("sites", JSON.stringify(newSites));
@@ -702,6 +790,14 @@ const Index = () => {
             });
           }}
           onUpdateSite={updatedSite => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to update sites",
+                variant: "destructive"
+              });
+              return;
+            }
             setSites(prev => {
               const newSites = prev.map(site => (site.id === updatedSite.id ? updatedSite : site));
               localStorage.setItem("sites", JSON.stringify(newSites));
@@ -709,6 +805,14 @@ const Index = () => {
             });
           }}
           onDeleteSite={siteId => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to delete sites",
+                variant: "destructive"
+              });
+              return;
+            }
             setSites(prev => {
               const newSites = prev.filter(site => site.id !== siteId);
               localStorage.setItem("sites", JSON.stringify(newSites));
@@ -735,6 +839,14 @@ const Index = () => {
 
   // Update handleImport to map imported data to Asset type
   const handleImport = (importedAssets: any[]) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please login to import assets",
+        variant: "destructive"
+      });
+      return;
+    }
     const mapped: Asset[] = importedAssets.map((item, idx) => ({
       id: Date.now().toString() + idx,
       name: item.name || item.Name || "",
@@ -796,14 +908,16 @@ const Index = () => {
               <BulkImportAssets onImport={handleImport} />
               <InventoryReport assets={assets} companySettings={companySettings} />
             </div>
-            <Button
-              variant="destructive"
-              onClick={() => setShowClearDialog(true)}
-              className="w-full sm:w-auto"
-              size={isMobile ? "lg" : "default"}
-            >
-              Clear All Assets
-            </Button>
+            {isAuthenticated && (
+              <Button
+                variant="destructive"
+                onClick={() => setShowClearDialog(true)}
+                className="w-full sm:w-auto"
+                size={isMobile ? "lg" : "default"}
+              >
+                Clear All Assets
+              </Button>
+            )}
           </div>
         )}
         {processingReturnWaybill && (

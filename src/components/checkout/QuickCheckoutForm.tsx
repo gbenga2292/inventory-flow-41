@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Asset, QuickCheckout, Employee } from "@/types/asset";
-import { ShoppingCart, RotateCcw, User, Calendar } from "lucide-react";
+import { ShoppingCart, RotateCcw, User, Calendar, Trash2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface QuickCheckoutFormProps {
   assets: Asset[];
@@ -14,6 +16,7 @@ interface QuickCheckoutFormProps {
   quickCheckouts: QuickCheckout[];
   onQuickCheckout: (checkout: Omit<QuickCheckout, 'id'>) => void;
   onReturnItem: (checkoutId: string) => void;
+  onDeleteCheckout?: (checkoutId: string) => void;
 }
 
 export const QuickCheckoutForm = ({
@@ -21,7 +24,8 @@ export const QuickCheckoutForm = ({
   employees,
   quickCheckouts,
   onQuickCheckout,
-  onReturnItem
+  onReturnItem,
+  onDeleteCheckout
 }: QuickCheckoutFormProps) => {
   const [formData, setFormData] = useState({
     assetId: '',
@@ -32,6 +36,8 @@ export const QuickCheckoutForm = ({
 
   const availableAssets = assets.filter(asset => asset.quantity > 0);
   const outstandingCheckouts = quickCheckouts.filter(checkout => checkout.status === 'outstanding');
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,15 +234,37 @@ export const QuickCheckoutForm = ({
                       </div>
                     </div>
                     
-                    <Button
-                      onClick={() => onReturnItem(checkout.id)}
-                      size="sm"
-                      variant="outline"
-                      className="w-full"
-                    >
-                      <RotateCcw className="h-3 w-3 mr-2" />
-                      Mark as Returned
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => onReturnItem(checkout.id)}
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        <RotateCcw className="h-3 w-3 mr-2" />
+                        Mark as Returned
+                      </Button>
+                      {onDeleteCheckout && (
+                        <Button
+                          onClick={() => {
+                            if (isAuthenticated) {
+                              toast({
+                                title: "Action Not Allowed",
+                                description: "You cannot delete checkout items when logged in.",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
+                            onDeleteCheckout(checkout.id);
+                          }}
+                          size="sm"
+                          variant="destructive"
+                          className="px-3"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

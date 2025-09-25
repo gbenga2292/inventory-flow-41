@@ -19,18 +19,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Asset } from "@/types/asset";
-import { 
-  Search, 
-  Filter, 
-  Edit, 
-  Trash2, 
-  MoreHorizontal, 
+import {
+  Search,
+  Filter,
+  Edit,
+  Trash2,
+  MoreHorizontal,
   Package,
   ChevronUp,
   ChevronDown,
   Check,
   X
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface AssetTableProps {
   assets: Asset[];
@@ -45,6 +47,8 @@ type SortDirection = 'asc' | 'desc';
 
 export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTableProps) => {
   const isMobile = useIsMobile();
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState<'all' | 'dewatering' | 'waterproofing'>('all');
   const [filterType, setFilterType] = useState<'all' | 'consumable' | 'non-consumable' | 'tools' | 'equipment'>('all');
@@ -53,6 +57,7 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<Partial<Asset>>({});
+
 
   const filteredAndSortedAssets = useMemo(() => {
     let filtered = assets.filter(asset => {
@@ -414,16 +419,46 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => startEditing(asset)}>
+                        <DropdownMenuItem onClick={() => {
+                          if (!isAuthenticated) {
+                            toast({
+                              title: "Login Required",
+                              description: "Please log in to edit assets.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
+                          startEditing(asset);
+                        }}>
                           <Edit className="h-4 w-4 mr-2" />
                           Edit Inline
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onEdit(asset)}>
+                        <DropdownMenuItem onClick={() => {
+                          if (!isAuthenticated) {
+                            toast({
+                              title: "Login Required",
+                              description: "Please log in to edit assets.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
+                          onEdit(asset);
+                        }}>
                           <Edit className="h-4 w-4 mr-2" />
                           Edit Form
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => onDelete(asset)}
+                        <DropdownMenuItem
+                          onClick={() => {
+                            if (!isAuthenticated) {
+                              toast({
+                                title: "Login Required",
+                                description: "Please log in to delete assets.",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
+                            onDelete(asset);
+                          }}
                           className="text-destructive focus:text-destructive"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />

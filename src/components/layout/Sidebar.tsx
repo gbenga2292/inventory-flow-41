@@ -1,16 +1,18 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  LayoutDashboard, 
-  Package, 
-  Plus, 
-  FileText, 
-  ShoppingCart, 
+import { useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Package,
+  Plus,
+  FileText,
+  ShoppingCart,
   Settings,
   MapPin,
   PlusCircle,
-  LogOut
+  LogOut,
+  LogIn
 } from "lucide-react";
 
 interface SidebarProps {
@@ -19,13 +21,19 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
-  const { logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
   
-  const menuItems = [
+  const authenticatedMenuItems = [
     {
       id: "dashboard",
       label: "Dashboard",
       icon: LayoutDashboard
+    },
+    {
+      id: "waybills",
+      label: "Waybills",
+      icon: FileText
     },
     {
       id: "assets",
@@ -41,11 +49,6 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       id: "create-waybill",
       label: "Create Waybill",
       icon: PlusCircle
-    },
-    {
-      id: "waybills",
-      label: "Waybills",
-      icon: FileText
     },
     {
       id: "returns",
@@ -69,6 +72,8 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     }
   ];
 
+  const menuItems = authenticatedMenuItems;
+
   return (
     <div className="w-64 bg-card border-r border-border h-full shadow-soft flex flex-col">
       <div className="p-4 md:p-6 border-b border-border">
@@ -81,31 +86,46 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       </div>
       
       <nav className="p-3 md:p-4 space-y-1 md:space-y-2 flex-1 overflow-y-auto">
-        {menuItems.map((item) => (
-          <Button
-            key={item.id}
-            variant={activeTab === item.id ? "default" : "ghost"}
-            className={cn(
-              "w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base",
-              activeTab === item.id && "bg-gradient-primary shadow-medium"
-            )}
-            onClick={() => onTabChange(item.id)}
-          >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </Button>
-        ))}
+        {menuItems.map((item) => {
+          const isEnabled = item.id === "dashboard" || item.id === "waybills" || item.id === "assets" || item.id === "returns" || item.id === "sites" || item.id === "create-waybill" || item.id === "quick-checkout" || isAuthenticated;
+          return (
+            <Button
+              key={item.id}
+              variant={activeTab === item.id ? "default" : "ghost"}
+              className={cn(
+                "w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base",
+                activeTab === item.id && "bg-gradient-primary shadow-medium"
+              )}
+              disabled={!isEnabled}
+              onClick={() => onTabChange(item.id)}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.label}
+            </Button>
+          );
+        })}
       </nav>
-      
+
       <div className="p-3 md:p-4 border-t border-border">
-        <Button
-          variant="ghost"
-          className="w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base text-destructive hover:text-destructive hover:bg-destructive/10"
-          onClick={logout}
-        >
-          <LogOut className="h-4 w-4" />
-          Logout
-        </Button>
+        {isAuthenticated ? (
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={logout}
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </Button>
+        ) : (
+          <Button
+            variant="default"
+            className="w-full justify-start gap-3 h-10 md:h-11 text-sm md:text-base bg-gradient-primary"
+            onClick={() => navigate("/login")}
+          >
+            <LogIn className="h-4 w-4" />
+            Login
+          </Button>
+        )}
       </div>
     </div>
   );
