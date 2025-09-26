@@ -8,13 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction, Activity } from "@/types/asset";
-import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun, FileText } from "lucide-react";
+import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun, FileText, Activity as ActivityIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "next-themes";
 import { Switch } from "@/components/ui/switch";
 import { saveAs } from "file-saver";
-import { logActivity, exportActivitiesToTxt } from "@/utils/activityLogger";
+import { logActivity, exportActivitiesToTxt, getActivities } from "@/utils/activityLogger";
 
 interface CompanySettingsProps {
   settings: CompanySettingsType;
@@ -55,6 +56,9 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     'assets', 'waybills', 'quickCheckouts', 'sites', 'siteTransactions', 'employees', 'vehicles', 'companySettings'
   ]));
 
+  const [showActivityLog, setShowActivityLog] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+
   const backupOptions = [
     { id: 'assets', label: 'Assets' },
     { id: 'waybills', label: 'Waybills & Returns' },
@@ -65,6 +69,23 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     { id: 'vehicles', label: 'Vehicles' },
     { id: 'companySettings', label: 'Company Settings' }
   ];
+
+  const handleClearActivities = () => {
+    localStorage.removeItem('activities');
+    setShowActivityLog(false);
+    toast({
+      title: "Activity Log Cleared",
+      description: "All activity logs have been deleted.",
+      variant: "destructive"
+    });
+    logActivity({
+      userId: 'current_user',
+      userName: 'Admin',
+      action: 'clear',
+      entity: 'activities',
+      details: 'Cleared all activity logs'
+    });
+  };
 
   const defaultSettings: CompanySettingsType = {
     companyName: "Dewatering Construction Ltd",
@@ -397,6 +418,9 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     }
   };
 
+  const currentUser = localStorage.getItem('currentUser') || 'Admin';
+  const isAdmin = currentUser === 'Admin';
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
@@ -721,10 +745,7 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
               </DialogContent>
             </Dialog>
 
-            <Button variant="outline" onClick={handleBackupActivities} disabled={isLoading} className="gap-2">
-              <FileText className="h-4 w-4" />
-              Backup Activities Log (TXT)
-            </Button>
+
 
             <Dialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen}>
               <DialogTrigger asChild>
@@ -776,7 +797,87 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Dialog open={showActivityLog} onOpenChange={setShowActivityLog}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              <ActivityIcon className="h-4 w-4" />
+              View Activity Log
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Activity Log</DialogTitle>
+              <DialogDescription>
+                View all system activities and user actions. {getActivities().length} total activities.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-1 overflow-hidden">
+              <div className="flex justify-between items-center mb-4">
+                <Button variant="outline" onClick={handleBackupActivities} size="sm">
+                  <Download className="h-3 w-3 mr-1" />
+                  Export TXT
+                </Button>
+                <AlertDialog open={isClearConfirmOpen} onOpenChange={setIsClearConfirmOpen}>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm" disabled={!isAdmin}>
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Clear Log
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Clear Activity Log</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete all activity logs. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleClearActivities} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                        Clear Log
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+              {getActivities().length === 0 ? (
+                <div className="flex items-center justify-center h-48 text-muted-foreground">
+                  No activities recorded yet.
+                </div>
+              ) : (
+                <div className="overflow-auto max-h-[calc(80vh-200px)]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Timestamp</TableHead>
+                        <TableHead>User</TableHead>
+                        <TableHead>Action</TableHead>
+                        <TableHead>Entity</TableHead>
+                        <TableHead>Entity ID</TableHead>
+                        <TableHead>Details</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {[...getActivities()].reverse().map((activity) => (
+                        <TableRow key={activity.id}>
+                          <TableCell className="font-mono text-xs">
+                            {new Date(activity.timestamp).toLocaleString()}
+                          </TableCell>
+                          <TableCell>{activity.userName}</TableCell>
+                          <TableCell className="capitalize">{activity.action}</TableCell>
+                          <TableCell className="capitalize">{activity.entity}</TableCell>
+                          <TableCell>{activity.entityId || '-'}</TableCell>
+                          <TableCell className="max-w-xs truncate">{activity.details}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
         <Button
           onClick={handleSave}
           className="bg-gradient-primary hover:scale-105 transition-all duration-300 shadow-medium"

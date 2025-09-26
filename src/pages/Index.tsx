@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Dashboard } from "@/components/dashboard/Dashboard";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -32,7 +33,15 @@ const Index = () => {
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const params = useParams();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState(() => {
+    const saved = localStorage.getItem("activeTab");
+    const urlTab = params.tab;
+    const validTabs = ["dashboard", "assets", "add-asset", "waybills", "returns", "site-waybills", "prepare-return-waybill", "quick-checkout", "settings", "sites"];
+    const tabFromUrl = urlTab && validTabs.includes(urlTab) ? urlTab : null;
+    return tabFromUrl || saved || "dashboard";
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showWaybillDocument, setShowWaybillDocument] = useState<Waybill | null>(null);
   const [showReturnWaybillDocument, setShowReturnWaybillDocument] = useState<Waybill | null>(null);
@@ -410,6 +419,10 @@ const [siteTransactions, setSiteTransactions] = useState<SiteTransaction[]>(() =
   useEffect(() => {
     localStorage.setItem("siteTransactions", JSON.stringify(siteTransactions));
   }, [siteTransactions]);
+
+  useEffect(() => {
+    localStorage.setItem("activeTab", activeTab);
+  }, [activeTab]);
 
   const handleAddAsset = (assetData: Omit<Asset, 'id' | 'createdAt' | 'updatedAt'>) => {
     if (!isAuthenticated) {
