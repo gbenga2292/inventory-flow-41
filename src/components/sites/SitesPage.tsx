@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Site, Asset, Waybill, WaybillItem, Employee, CompanySettings, SiteTransaction } from "@/types/asset";
-import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, Package, Download, Activity } from "lucide-react";
+import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, Package, Activity, Eye } from "lucide-react";
+import { WaybillDocument } from "../waybills/WaybillDocument";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -40,7 +41,7 @@ interface SitesPageProps {
   onProcessReturn: (returnData: any) => void;
 }
 
-export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transactions, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
+export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transactions, companySettings, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
   const [showForm, setShowForm] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
@@ -54,6 +55,8 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
   const [transactionsView, setTransactionsView] = useState<'table' | 'tree' | 'flow'>('table');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
+  const [selectedWaybill, setSelectedWaybill] = useState<Waybill | null>(null);
+  const [showWaybillView, setShowWaybillView] = useState(false);
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
 
@@ -151,6 +154,11 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
   const handleShowTransactions = (site: Site) => {
     setSelectedSite(site);
     setShowTransactionsModal(true);
+  };
+
+  const handleViewWaybill = (waybill: Waybill) => {
+    setSelectedWaybill(waybill);
+    setShowWaybillView(true);
   };
 
   const generateReport = (assetsToReport: Asset[], title: string) => {
@@ -301,12 +309,12 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
                               {waybill.status.replace('_', ' ')}
                             </Badge>
                             <Button
-                              onClick={() => generateWaybillPDF(waybill)}
+                              onClick={() => handleViewWaybill(waybill)}
                               variant="ghost"
                               size="sm"
                               className="h-8 w-8 p-0"
                             >
-                              <Download className="h-4 w-4" />
+                              <Eye className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
@@ -411,7 +419,6 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
               </Table>
               <div className="flex justify-end">
                 <Button onClick={() => generateReport(previewAssets, `${selectedSiteForReport.name} Materials Report`)}>
-                  <Download className="h-4 w-4 mr-2" />
                   Download PDF
                 </Button>
               </div>
@@ -730,6 +737,16 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Waybill View Modal */}
+      {showWaybillView && selectedWaybill && companySettings && (
+        <WaybillDocument
+          waybill={selectedWaybill}
+          sites={sites}
+          companySettings={companySettings}
+          onClose={() => setShowWaybillView(false)}
+        />
+      )}
     </div>
   );
 };

@@ -5,11 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction } from "@/types/asset";
-import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2 } from "lucide-react";
+import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "next-themes";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAllData, backupAllData, restoreFromJson } from "@/integrations/supabase/client";
 import { saveAs } from "file-saver";
@@ -36,6 +38,7 @@ interface CompanySettingsProps {
 
 export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange, vehicles, onVehiclesChange, assets, onAssetsChange, waybills, onWaybillsChange, quickCheckouts, onQuickCheckoutsChange, sites, onSitesChange, siteTransactions, onSiteTransactionsChange, onResetAllData }: CompanySettingsProps) => {
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   const [formData, setFormData] = useState<CompanySettingsType>(settings);
   const [logoPreview, setLogoPreview] = useState<string | null>(settings.logo || null);
   const [employeeName, setEmployeeName] = useState("");
@@ -450,6 +453,28 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
           </CardContent>
         </Card>
       </div>
+
+      {/* Theme Settings */}
+      <Card className="border-0 shadow-soft">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sun className="h-5 w-5" />
+            Theme Settings
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label className="text-base">Dark Mode</Label>
+              <p className="text-sm text-muted-foreground">Toggle between light and dark themes</p>
+            </div>
+            <Switch
+              checked={theme === "dark"}
+              onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Data Management */}
       <Card className="border-0 shadow-soft">
