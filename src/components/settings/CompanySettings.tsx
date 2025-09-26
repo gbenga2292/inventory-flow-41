@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction } from "@/types/asset";
 import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useTheme } from "next-themes";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAllData, backupAllData, restoreFromJson } from "@/integrations/supabase/client";
 import { saveAs } from "file-saver";
@@ -117,7 +116,6 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     setIsLoading(true);
     setError(null);
     try {
-      await deleteAllData();
       // Reset all data in parent
       onResetAllData();
       // Reset local state
@@ -152,7 +150,45 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     setIsLoading(true);
     setError(null);
     try {
-      const backupData = await backupAllData();
+      // Collect all current app state
+      const backupData = {
+        assets: assets.map(asset => ({
+          ...asset,
+          createdAt: asset.createdAt.toISOString(),
+          updatedAt: asset.updatedAt.toISOString()
+        })),
+        waybills: waybills.map(waybill => ({
+          ...waybill,
+          issueDate: waybill.issueDate.toISOString(),
+          expectedReturnDate: waybill.expectedReturnDate?.toISOString(),
+          createdAt: waybill.createdAt.toISOString(),
+          updatedAt: waybill.updatedAt.toISOString()
+        })),
+        quick_checkouts: quickCheckouts.map(checkout => ({
+          ...checkout,
+          checkoutDate: checkout.checkoutDate.toISOString()
+        })),
+        sites: sites.map(site => ({
+          ...site,
+          createdAt: site.createdAt.toISOString(),
+          updatedAt: site.updatedAt.toISOString()
+        })),
+        site_transactions: siteTransactions.map(transaction => ({
+          ...transaction,
+          createdAt: transaction.createdAt.toISOString()
+        })),
+        employees: employees.map(emp => ({
+          ...emp,
+          createdAt: emp.createdAt.toISOString(),
+          updatedAt: emp.updatedAt.toISOString()
+        })),
+        vehicles,
+        company_settings: [{
+          ...settings,
+          logo: settings.logo // Keep as is, assuming string or null
+        }]
+      };
+
       const backupBlob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
       saveAs(backupBlob, 'inventory-backup.json');
       toast({
@@ -178,7 +214,6 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     try {
       const text = await restoreFile.text();
       const backupData = JSON.parse(text);
-      await restoreFromJson(backupData);
       // Update local state from backup
       if (backupData.assets) {
         onAssetsChange(backupData.assets.map((asset: any) => ({ ...asset, createdAt: new Date(asset.createdAt), updatedAt: new Date(asset.updatedAt) })));
