@@ -15,7 +15,7 @@ interface ReturnWaybillDocumentProps {
 
 export const ReturnWaybillDocument = ({ waybill, sites, companySettings, onClose }: ReturnWaybillDocumentProps) => {
   const handlePrint = () => {
-    const pdf = generateProfessionalPDF({
+    const { pdf } = generateProfessionalPDF({
       waybill,
       companySettings,
       sites,
@@ -36,7 +36,7 @@ export const ReturnWaybillDocument = ({ waybill, sites, companySettings, onClose
   };
 
   const handleDownloadPDF = () => {
-    const pdf = generateProfessionalPDF({
+    const { pdf } = generateProfessionalPDF({
       waybill,
       companySettings,
       sites,
@@ -50,10 +50,12 @@ export const ReturnWaybillDocument = ({ waybill, sites, companySettings, onClose
     switch (status) {
       case 'outstanding':
         return <Badge className="bg-gradient-warning text-warning-foreground">Outstanding</Badge>;
-      case 'return_initiated':
-        return <Badge className="bg-primary">Return Initiated</Badge>;
+      case 'partial_returned':
+        return <Badge className="bg-orange-500 text-white">Partial Return</Badge>;
       case 'return_completed':
         return <Badge className="bg-gradient-success">Returned</Badge>;
+      case 'sent_to_site':
+        return <Badge className="bg-blue-500 text-white">Sent to Site</Badge>;
     }
   };
 

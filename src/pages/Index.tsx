@@ -39,6 +39,7 @@ const Index = () => {
   const [showReturnForm, setShowReturnForm] = useState<Waybill | null>(null);
   const [processingReturnWaybill, setProcessingReturnWaybill] = useState<Waybill | null>(null);
   const [editingWaybill, setEditingWaybill] = useState<Waybill | null>(null);
+  const [editingReturnWaybill, setEditingReturnWaybill] = useState<Waybill | null>(null);
   const [assets, setAssets] = useState<Asset[]>(() => {
     const saved = localStorage.getItem("assets");
     if (saved) return JSON.parse(saved);
@@ -298,6 +299,11 @@ const Index = () => {
     return [];
   });
 
+  // Debug log for dialog open state
+  useEffect(() => {
+    console.log('Dialog open check:', !!editingReturnWaybill);
+  }, [editingReturnWaybill]);
+
   // Save assets to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem("assets", JSON.stringify(assets));
@@ -499,6 +505,7 @@ const Index = () => {
     driverName: string;
     vehicle: string;
     purpose: string;
+    service: string;
     expectedReturnDate?: Date;
   }) => {
     // Generate sequential return waybill ID
@@ -509,11 +516,13 @@ const Index = () => {
       id: returnId,
       items: waybillData.items as WaybillItem[],
       siteId: waybillData.siteId,
+      returnToSiteId: waybillData.returnToSiteId,
       driverName: waybillData.driverName,
       vehicle: waybillData.vehicle,
       issueDate: new Date(),
       expectedReturnDate: waybillData.expectedReturnDate,
       purpose: waybillData.purpose,
+      service: waybillData.service,
       status: 'outstanding' as const,
       type: 'return' as const,
       createdAt: new Date(),
@@ -532,6 +541,60 @@ const Index = () => {
     });
   };
 
+  const handleUpdateReturnWaybill = (updatedData: {
+    id?: string;
+    siteId: string;
+    returnToSiteId?: string;
+    items: WaybillItem[];
+    driverName: string;
+    vehicle: string;
+    purpose: string;
+    service: string;
+    expectedReturnDate?: Date;
+  }) => {
+    if (!updatedData.id) {
+      toast({
+        title: "Error",
+        description: "Waybill ID is required for update.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setWaybills(prev => prev.map(wb => {
+      if (wb.id === updatedData.id) {
+        // Update items quantities, preserve returnedQuantity and status
+        const updatedItems = wb.items.map(existingItem => {
+          const updatedItem = updatedData.items.find(uItem => uItem.assetId === existingItem.assetId);
+          if (updatedItem) {
+            return {
+              ...existingItem,
+              quantity: updatedItem.quantity,
+              assetName: updatedItem.assetName // in case name changed, but unlikely
+            };
+          }
+          return existingItem;
+        });
+
+        return {
+          ...wb,
+          ...updatedData,
+          items: updatedItems,
+          returnToSiteId: updatedData.returnToSiteId,
+          updatedAt: new Date()
+        };
+      }
+      return wb;
+    }));
+
+    setEditingReturnWaybill(null);
+
+    toast({
+      title: "Return Waybill Updated",
+      description: `Return waybill ${updatedData.id} updated successfully.`
+    });
+  };
+
   const handleViewWaybill = (waybill: Waybill) => {
     if (waybill.type === 'return') {
       setShowReturnWaybillDocument(waybill);
@@ -541,7 +604,14 @@ const Index = () => {
   };
 
   const handleEditWaybill = (waybill: Waybill) => {
-    setEditingWaybill(waybill);
+    console.log('handleEditWaybill called with:', waybill.id, waybill.type, waybill.status);
+    if (waybill.type === 'return' && waybill.status === 'outstanding') {
+      console.log('Setting editingReturnWaybill for return waybill');
+      setEditingReturnWaybill(waybill);
+    } else {
+      console.log('Setting editingWaybill for regular waybill');
+      setEditingWaybill(waybill);
+    }
   };
 
   const handleInitiateReturn = (waybill: Waybill) => {
@@ -777,6 +847,7 @@ const Index = () => {
           onViewWaybill={(waybill) => {
             setShowReturnWaybillDocument(waybill);
           }}
+          onEditWaybill={handleEditWaybill}
           onDeleteWaybill={handleDeleteWaybill}
           onProcessReturn={handleOpenReturnDialog}
         />;
@@ -806,32 +877,7 @@ const Index = () => {
           assets={assets}
           employees={employees}
           vehicles={vehicles}
-          onCreateReturnWaybill={(waybillData) => {
-            // Generate sequential return waybill ID
-            const returnCount = waybills.filter(wb => wb.type === 'return').length + 1;
-            const returnId = `RB${returnCount.toString().padStart(3, '0')}`;
-
-            const newReturnWaybill: Waybill = {
-              id: returnId,
-              items: waybillData.items,
-              siteId: waybillData.siteId,
-              driverName: waybillData.driverName,
-              vehicle: waybillData.vehicle,
-              issueDate: new Date(),
-              expectedReturnDate: waybillData.expectedReturnDate,
-              purpose: waybillData.purpose,
-              service: waybillData.service || 'dewatering',
-              status: 'outstanding' as const,
-              type: 'return' as const,
-              createdAt: new Date(),
-              updatedAt: new Date()
-            };
-            setWaybills(prev => [...prev, newReturnWaybill]);
-            setShowReturnWaybillDocument(newReturnWaybill);
-            setShowReturnForm(null);
-            setActiveTab("returns");
-            setSelectedSite(null);
-          }}
+          onCreateReturnWaybill={handleCreateReturnWaybill}
           onCancel={() => {
             setActiveTab("site-waybills");
             setSelectedSite(null);
@@ -1157,34 +1203,61 @@ const Index = () => {
         />
       )}
 
-      {/* Edit Waybill Dialog */}
-      <Dialog open={!!editingWaybill} onOpenChange={open => !open && setEditingWaybill(null)}>
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Waybill {editingWaybill?.id}</DialogTitle>
-          </DialogHeader>
-          {editingWaybill && (
-            <EditWaybillForm
-              waybill={editingWaybill}
-              assets={assets}
-              sites={sites}
-              employees={employees}
-              vehicles={vehicles}
-              onUpdate={(updatedWaybill) => {
-                setWaybills(prev => prev.map(wb =>
-                  wb.id === updatedWaybill.id ? { ...wb, ...updatedWaybill, updatedAt: new Date() } : wb
-                ));
-                setEditingWaybill(null);
-                toast({
-                  title: "Waybill Updated",
-                  description: `Waybill ${updatedWaybill.id} updated successfully`
-                });
-              }}
-              onCancel={() => setEditingWaybill(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+        {/* Edit Waybill Dialog */}
+        <Dialog open={!!editingWaybill} onOpenChange={open => !open && setEditingWaybill(null)}>
+          <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Waybill {editingWaybill?.id}</DialogTitle>
+            </DialogHeader>
+            {editingWaybill && (
+              <EditWaybillForm
+                waybill={editingWaybill}
+                assets={assets}
+                sites={sites}
+                employees={employees}
+                vehicles={vehicles}
+                onUpdate={(updatedWaybill) => {
+                  setWaybills(prev => prev.map(wb =>
+                    wb.id === updatedWaybill.id ? { ...wb, ...updatedWaybill, updatedAt: new Date() } : wb
+                  ));
+                  setEditingWaybill(null);
+                  toast({
+                    title: "Waybill Updated",
+                    description: `Waybill ${updatedWaybill.id} updated successfully`
+                  });
+                }}
+                onCancel={() => setEditingWaybill(null)}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Return Waybill Dialog */}
+        <Dialog open={!!editingReturnWaybill} onOpenChange={open => !open && setEditingReturnWaybill(null)}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Return Waybill</DialogTitle>
+            </DialogHeader>
+            {(() => {
+              const site = sites.find(s => s.id === editingReturnWaybill?.siteId);
+              console.log('Site found for editingReturnWaybill:', site ? site.name : 'Not found', editingReturnWaybill?.siteId);
+              return editingReturnWaybill && site ? (
+                <ReturnWaybillForm
+                  site={site}
+                  sites={sites}
+                  assets={assets}
+                  employees={employees}
+                  vehicles={vehicles}
+                  initialWaybill={editingReturnWaybill}
+                  isEditMode={true}
+                  onCreateReturnWaybill={handleCreateReturnWaybill}
+                  onUpdateReturnWaybill={handleUpdateReturnWaybill}
+                  onCancel={() => setEditingReturnWaybill(null)}
+                />
+              ) : null;
+            })()}
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

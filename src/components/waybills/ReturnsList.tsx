@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { Waybill, Site } from "@/types/asset";
 import { Search, Eye, RotateCcw, FileText, Trash2, Edit } from "lucide-react";
-import { Search, Eye, RotateCcw, FileText, Trash2 } from "lucide-react";
 
 interface ReturnsListProps {
   waybills: Waybill[];
@@ -37,7 +36,7 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onEditWaybill, onP
     switch (status) {
       case 'outstanding':
         return <Badge className="bg-gradient-warning text-warning-foreground">Outstanding</Badge>;
-      case p:
+      case 'partial_returned':
         return <Badge className="bg-orange-500 text-white">Partial Return</Badge>;
       case 'return_completed':
         return <Badge className="bg-gradient-success">Returned</Badge>;
@@ -137,8 +136,8 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onEditWaybill, onP
                           size="sm"
                           className="h-8 w-8 p-0"
                         >
-                  </TableRow>
-                ))}
+                          <Edit className="h-4 w-4" />
+                        </Button>
                       )}
                       {waybill.status === 'outstanding' && onProcessReturn && (
                         <Button
@@ -162,6 +161,8 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onEditWaybill, onP
                         </Button>
                       )}
                     </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </div>

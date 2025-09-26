@@ -23,12 +23,12 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
   
   // Function to render header (logo, title, waybill no/date/driver/vehicle left-aligned)
   const renderHeader = () => {
-    let headerY = 20;
+    let headerY = 5;
     
     // Company Logo or placeholder circle (top-left)
     const logoWidth = 85;
     const logoHeight = 30;
-    const logoY = headerY + 5; // Slight offset for better alignment
+    const logoY = headerY; // No offset for minimal top space
     if (companySettings.logo) {
       try {
         pdf.addImage(companySettings.logo, 'PNG', 20, logoY, logoWidth, logoHeight);
@@ -36,18 +36,18 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
         console.warn('Could not load company logo:', error);
         // Fallback circle
         pdf.setFillColor(200, 200, 200);
-        pdf.circle(37.5, logoY + 17.5, 17.5, 'F');
+        pdf.circle(37.5, logoY + 15, 15, 'F');
         pdf.setFontSize(9);
         pdf.setFont('times', 'bold');
-        pdf.text('DCEL', 30, logoY + 22);
+        pdf.text('DCEL', 30, logoY + 20);
       }
     } else {
       // Simple circle placeholder
       pdf.setFillColor(200, 200, 200);
-      pdf.circle(37.5, logoY + 17.5, 17.5, 'F');
+      pdf.circle(37.5, logoY + 15, 15, 'F');
       pdf.setFontSize(9);
       pdf.setFont('times', 'bold');
-      pdf.text('DCEL', 30, logoY + 22);
+      pdf.text('DCEL', 30, logoY + 20);
     }
     
 
@@ -142,40 +142,25 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
     const noItemsY = pageHeight - 50;
     pdf.text('No items listed', 20, noItemsY);
   } else {
-    // Use autoTable for items
-    const tableData = waybill.items.map(item => [
-      item.assetName,
-      item.quantity.toString(),
-      ...(type === 'return' ? [item.returnedQuantity.toString(), item.status.replace('_', ' ').toUpperCase()] : [])
-    ]);
+    let currentY = yPos;
 
-    const tableOptions = {
-      startY: yPos,
-      head: type === 'return'
-        ? [['Asset Name', 'Quantity Expected', 'Quantity Returned', 'Status']]
-        : [['Asset Name', 'Quantity']],
-      body: tableData,
-      styles: {
-        font: 'times',
-        fontSize: 10,
-        cellPadding: 3
-      },
-      margin: { left: 20, right: 20 },
-      didDrawPage: (data) => {
-        // Add footer on each page
-        renderFooter();
+    pdf.setFontSize(12);
+    pdf.setFont('times', 'normal');
+    waybill.items.forEach((item, index) => {
+      if (currentY > pageHeight - 80) {
+        pdf.addPage();
+        renderHeader();
+        currentY = yPos;
       }
-    };
+      const itemText = type === 'return' 
+        ? `${index + 1}. ${item.assetName} (${item.quantity}) - Returned: ${item.returnedQuantity}, Status: ${item.status.replace('_', ' ').toUpperCase()}`
+        : `${index + 1}. ${item.assetName} (${item.quantity})`;
+      pdf.text(itemText, 20, currentY);
+      currentY += 8;
+    });
 
-    autoTable(pdf, tableOptions);
-
-    // If table spans multiple pages, add footer to additional pages
-    const finalY = tableOptions.startY + (tableData.length * 6) + 20; // Approximate
-    if (finalY > pageHeight - 60) {
-      pdf.addPage();
-      renderHeader();
-      renderFooter();
-    }
+    // Render footer on the last page
+    renderFooter();
   }
   
   // Return the PDF instance for external handling (save/print)

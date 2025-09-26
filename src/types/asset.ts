@@ -29,6 +29,7 @@ export interface Waybill {
   expectedReturnDate?: Date;
   purpose: string;
   service: string;
+  returnToSiteId?: string;
   status: 'outstanding' | 'partial_returned' | 'return_completed' | 'sent_to_site';
   type: 'waybill' | 'return';
   createdAt: Date;

@@ -346,15 +346,19 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
 
       {/* Return Waybill Form */}
       {showReturnWaybillForm && selectedSite && (
-        <ReturnWaybillForm
-          site={selectedSite}
-          sites={sites}
-          assets={assets}
-          employees={employees}
-          vehicles={vehicles}
-      onCreateReturnWaybill={onCreateReturnWaybill}
-          onCancel={() => setShowReturnWaybillForm(false)}
-        />
+        <Dialog open={showReturnWaybillForm} onOpenChange={setShowReturnWaybillForm}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <ReturnWaybillForm
+              site={selectedSite}
+              sites={sites}
+              assets={assets}
+              employees={employees}
+              vehicles={vehicles}
+              onCreateReturnWaybill={onCreateReturnWaybill}
+              onCancel={() => setShowReturnWaybillForm(false)}
+            />
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Report Type Selection Dialog */}
