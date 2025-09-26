@@ -131,73 +131,93 @@ const Index = () => {
     ]
   });
 
-  const [waybills, setWaybills] = useState<Waybill[]>([
-    {
-      id: "WB001",
-      items: [
-        { assetId: "1", assetName: "Industrial Water Pump", quantity: 1, returnedQuantity: 0, status: "outstanding" }
-      ],
-      siteId: "site1",
-      driverName: "Mike Driver",
-      vehicle: "Toyota Hilux - ABC-123D",
-      issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-      expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-      purpose: "Site delivery",
-      service: "dewatering",
-      status: "outstanding",
-      type: "waybill",
-      createdAt: new Date(),
-      updatedAt: new Date()
-    },
-    {
-      id: "RB001",
-      items: [
-        { assetId: "2", assetName: "Waterproof Membrane", quantity: 10, returnedQuantity: 0, status: "outstanding" },
-        { assetId: "4", assetName: "Sealant Tubes", quantity: 5, returnedQuantity: 0, status: "outstanding" }
-      ],
-      siteId: "site1",
-      driverName: "Collins",
-      vehicle: "Hiab Reg No (SMK637YF)",
-      issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-      expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-      purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
-      service: "dewatering",
-      status: "outstanding",
-      type: "return",
-      createdAt: new Date(),
-      updatedAt: new Date()
-    },
-    {
-      id: "WB002",
-      items: [
-        { assetId: "3", assetName: "Submersible Pump", quantity: 2, returnedQuantity: 0, status: "outstanding" }
-      ],
-      siteId: "site2",
-      driverName: "Jane Smith",
-      vehicle: "Ford Ranger - XYZ-789A",
-      issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-      expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-      purpose: "Equipment delivery",
-      service: "waterproofing",
-      status: "outstanding",
-      type: "waybill",
-      createdAt: new Date(),
-      updatedAt: new Date()
+  const [waybills, setWaybills] = useState<Waybill[]>(() => {
+    const saved = localStorage.getItem("waybills");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // Fallback to hardcoded if parse fails
+      }
     }
-  ]);
+    return [
+      {
+        id: "WB001",
+        items: [
+          { assetId: "1", assetName: "Industrial Water Pump", quantity: 1, returnedQuantity: 0, status: "outstanding" }
+        ],
+        siteId: "site1",
+        driverName: "Mike Driver",
+        vehicle: "Toyota Hilux - ABC-123D",
+        issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        purpose: "Site delivery",
+        service: "dewatering",
+        status: "outstanding",
+        type: "waybill",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: "RB001",
+        items: [
+          { assetId: "2", assetName: "Waterproof Membrane", quantity: 10, returnedQuantity: 0, status: "outstanding" },
+          { assetId: "4", assetName: "Sealant Tubes", quantity: 5, returnedQuantity: 0, status: "outstanding" }
+        ],
+        siteId: "site1",
+        driverName: "Collins",
+        vehicle: "Hiab Reg No (SMK637YF)",
+        issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+        purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
+        service: "dewatering",
+        status: "outstanding",
+        type: "return",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: "WB002",
+        items: [
+          { assetId: "3", assetName: "Submersible Pump", quantity: 2, returnedQuantity: 0, status: "outstanding" }
+        ],
+        siteId: "site2",
+        driverName: "Jane Smith",
+        vehicle: "Ford Ranger - XYZ-789A",
+        issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+        expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+        purpose: "Equipment delivery",
+        service: "waterproofing",
+        status: "outstanding",
+        type: "waybill",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    ];
+  });
 
-  const [quickCheckouts, setQuickCheckouts] = useState<QuickCheckout[]>([
-    {
-      id: "QC001",
-      assetId: "4",
-      assetName: "Sealant Tubes",
-      quantity: 2,
-      employee: "Mike Johnson",
-      checkoutDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-      expectedReturnDays: 7,
-      status: "outstanding"
+  const [quickCheckouts, setQuickCheckouts] = useState<QuickCheckout[]>(() => {
+    const saved = localStorage.getItem("quickCheckouts");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // Fallback to hardcoded if parse fails
+      }
     }
-  ]);
+    return [
+      {
+        id: "QC001",
+        assetId: "4",
+        assetName: "Sealant Tubes",
+        quantity: 2,
+        employee: "Mike Johnson",
+        checkoutDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        expectedReturnDays: 7,
+        status: "outstanding"
+      }
+    ];
+  });
 
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
@@ -321,6 +341,18 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem("vehicles", JSON.stringify(vehicles));
   }, [vehicles]);
+
+  useEffect(() => {
+    localStorage.setItem("waybills", JSON.stringify(waybills));
+  }, [waybills]);
+
+  useEffect(() => {
+    localStorage.setItem("quickCheckouts", JSON.stringify(quickCheckouts));
+  }, [quickCheckouts]);
+
+  useEffect(() => {
+    localStorage.setItem("sites", JSON.stringify(sites));
+  }, [sites]);
 
   useEffect(() => {
     localStorage.setItem("siteTransactions", JSON.stringify(siteTransactions));
@@ -946,6 +978,66 @@ const Index = () => {
               }
               setVehicles(vehs);
             }}
+            assets={assets}
+            onAssetsChange={(asts) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage assets",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setAssets(asts);
+            }}
+            waybills={waybills}
+            onWaybillsChange={(wbills) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage waybills",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setWaybills(wbills);
+            }}
+            quickCheckouts={quickCheckouts}
+            onQuickCheckoutsChange={(qcos) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage quick checkouts",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setQuickCheckouts(qcos);
+            }}
+            sites={sites}
+            onSitesChange={(sts) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage sites",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setSites(sts);
+            }}
+            siteTransactions={siteTransactions}
+            onSiteTransactionsChange={(stTrans) => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please login to manage site transactions",
+                  variant: "destructive"
+                });
+                return;
+              }
+              setSiteTransactions(stTrans);
+            }}
             onResetAllData={handleResetAllData}
           />
         );
@@ -1049,11 +1141,24 @@ const Index = () => {
   };
 
   const handleResetAllData = () => {
+    // Clear all states
     setAssets([]);
     setWaybills([]);
     setQuickCheckouts([]);
     setSites([]);
     setSiteTransactions([]);
+    setEmployees([]);
+    setVehicles([]);
+
+    // Clear localStorage to make reset persistent on refresh
+    localStorage.removeItem("assets");
+    localStorage.removeItem("waybills");
+    localStorage.removeItem("quickCheckouts");
+    localStorage.removeItem("sites");
+    localStorage.removeItem("siteTransactions");
+    localStorage.removeItem("employees");
+    localStorage.removeItem("vehicles");
+    localStorage.removeItem("companySettings");
   };
 
   const isAssetInventoryTab = activeTab === "assets";
