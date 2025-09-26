@@ -1,14 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { CompanySettings as CompanySettingsType, Employee } from "@/types/asset";
-import { Settings, Upload, Save, Building, Phone, Globe } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction } from "@/types/asset";
+import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { deleteAllData, backupAllData, restoreFromJson } from "@/integrations/supabase/client";
+import { saveAs } from "file-saver";
 
 interface CompanySettingsProps {
   settings: CompanySettingsType;
@@ -17,15 +21,44 @@ interface CompanySettingsProps {
   onEmployeesChange: (employees: Employee[]) => void;
   vehicles: string[];
   onVehiclesChange: (vehicles: string[]) => void;
+  assets: Asset[];
+  onAssetsChange: (assets: Asset[]) => void;
+  waybills: Waybill[];
+  onWaybillsChange: (waybills: Waybill[]) => void;
+  quickCheckouts: QuickCheckout[];
+  onQuickCheckoutsChange: (quickCheckouts: QuickCheckout[]) => void;
+  sites: Site[];
+  onSitesChange: (sites: Site[]) => void;
+  siteTransactions: SiteTransaction[];
+  onSiteTransactionsChange: (siteTransactions: SiteTransaction[]) => void;
+  onResetAllData: () => void;
 }
 
-export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange, vehicles, onVehiclesChange }: CompanySettingsProps) => {
+export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange, vehicles, onVehiclesChange, assets, onAssetsChange, waybills, onWaybillsChange, quickCheckouts, onQuickCheckoutsChange, sites, onSitesChange, siteTransactions, onSiteTransactionsChange, onResetAllData }: CompanySettingsProps) => {
   const { toast } = useToast();
   const [formData, setFormData] = useState<CompanySettingsType>(settings);
   const [logoPreview, setLogoPreview] = useState<string | null>(settings.logo || null);
   const [employeeName, setEmployeeName] = useState("");
   const [employeeRole, setEmployeeRole] = useState("driver");
   const [vehicleName, setVehicleName] = useState("");
+  const [isResetOpen, setIsResetOpen] = useState(false);
+  const [isRestoreOpen, setIsRestoreOpen] = useState(false);
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const defaultSettings: CompanySettingsType = {
+    companyName: "Dewatering Construction Ltd",
+    logo: undefined,
+    address: "",
+    phone: "",
+    email: "",
+    website: "",
+    currency: "USD",
+    dateFormat: "dd/MM/yyyy",
+    theme: "light",
+    notifications: { email: true, push: true }
+  };
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -75,6 +108,131 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
       title: "Settings Saved",
       description: "Company settings have been updated successfully."
     });
+  };
+
+  const handleReset = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await deleteAllData();
+      // Reset all data in parent
+      onResetAllData();
+      // Reset local state
+      onAssetsChange([]);
+      onWaybillsChange([]);
+      onQuickCheckoutsChange([]);
+      onSitesChange([]);
+      onSiteTransactionsChange([]);
+      onEmployeesChange([]);
+      onVehiclesChange([]);
+      setFormData(defaultSettings);
+      setLogoPreview(null);
+      onSave(defaultSettings);
+      toast({
+        title: "Data Reset",
+        description: "All data has been cleared successfully."
+      });
+    } catch (err) {
+      setError("Failed to reset data. Please try again.");
+      toast({
+        title: "Reset Failed",
+        description: "An error occurred while resetting data.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+      setIsResetOpen(false);
+    }
+  };
+
+  const handleBackup = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const backupData = await backupAllData();
+      const backupBlob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      saveAs(backupBlob, 'inventory-backup.json');
+      toast({
+        title: "Backup Created",
+        description: "Data has been backed up to inventory-backup.json."
+      });
+    } catch (err) {
+      setError("Failed to create backup. Please try again.");
+      toast({
+        title: "Backup Failed",
+        description: "An error occurred while creating backup.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!restoreFile) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const text = await restoreFile.text();
+      const backupData = JSON.parse(text);
+      await restoreFromJson(backupData);
+      // Update local state from backup
+      if (backupData.assets) {
+        onAssetsChange(backupData.assets.map((asset: any) => ({ ...asset, createdAt: new Date(asset.createdAt), updatedAt: new Date(asset.updatedAt) })));
+      }
+      if (backupData.waybills) {
+        onWaybillsChange(backupData.waybills.map((waybill: any) => ({ ...waybill, issueDate: new Date(waybill.issueDate), expectedReturnDate: waybill.expectedReturnDate ? new Date(waybill.expectedReturnDate) : undefined, createdAt: new Date(waybill.createdAt), updatedAt: new Date(waybill.updatedAt) })));
+      }
+      if (backupData.quick_checkouts) {
+        onQuickCheckoutsChange(backupData.quick_checkouts.map((checkout: any) => ({ ...checkout, checkoutDate: new Date(checkout.checkoutDate), expectedReturnDays: checkout.expectedReturnDays })));
+      }
+      if (backupData.sites) {
+        onSitesChange(backupData.sites.map((site: any) => ({ ...site, createdAt: new Date(site.createdAt), updatedAt: new Date(site.updatedAt) })));
+      }
+      if (backupData.site_transactions) {
+        onSiteTransactionsChange(backupData.site_transactions.map((transaction: any) => ({ ...transaction, createdAt: new Date(transaction.createdAt) })));
+      }
+      if (backupData.employees) {
+        onEmployeesChange(backupData.employees.map((emp: any) => ({ ...emp, createdAt: new Date(emp.createdAt), updatedAt: new Date(emp.updatedAt) })));
+      }
+      if (backupData.vehicles) {
+        onVehiclesChange(backupData.vehicles || []);
+      }
+      if (backupData.company_settings && backupData.company_settings.length > 0) {
+        const restoredSettings = { ...defaultSettings, ...backupData.company_settings[0] };
+        setFormData(restoredSettings);
+        setLogoPreview(restoredSettings.logo || null);
+        onSave(restoredSettings);
+      }
+      toast({
+        title: "Data Restored",
+        description: "Data has been restored successfully."
+      });
+    } catch (err) {
+      setError("Failed to restore data. Invalid file or error occurred.");
+      toast({
+        title: "Restore Failed",
+        description: "An error occurred while restoring data.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+      setIsRestoreOpen(false);
+      setRestoreFile(null);
+    }
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.name.endsWith('.json')) {
+      setRestoreFile(file);
+    } else {
+      toast({
+        title: "Invalid File",
+        description: "Please select a valid JSON backup file.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -293,11 +451,104 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
         </Card>
       </div>
 
+      {/* Data Management */}
+      <Card className="border-0 shadow-soft">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Data Management
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Backup, restore, or reset all your inventory data. Use these features carefully as some actions cannot be undone.
+          </p>
+          
+          <div className="flex flex-wrap gap-3">
+            <AlertDialog open={isResetOpen} onOpenChange={setIsResetOpen}>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" disabled={isLoading} className="gap-2">
+                  <Trash2 className="h-4 w-4" />
+                  Reset All Data
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset All Data</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete all assets, waybills, returns, sites, employees, vehicles, and settings data. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleReset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                    Reset All Data
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <Button variant="outline" onClick={handleBackup} disabled={isLoading} className="gap-2">
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4" />}
+              Backup Data
+            </Button>
+
+            <Dialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" disabled={isLoading} className="gap-2">
+                  <UploadCloud className="h-4 w-4" />
+                  Restore Data
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Restore Data from Backup</DialogTitle>
+                  <DialogDescription>
+                    Select a JSON backup file to restore your data. This will replace all current data.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="restore-file">Backup File</Label>
+                    <Input
+                      id="restore-file"
+                      type="file"
+                      accept=".json"
+                      onChange={handleFileSelect}
+                      className="mt-1"
+                    />
+                    {restoreFile && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Selected: {restoreFile.name}
+                      </p>
+                    )}
+                  </div>
+                  {error && (
+                    <p className="text-sm text-destructive">{error}</p>
+                  )}
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsRestoreOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleRestore} disabled={!restoreFile || isLoading}>
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                    Restore Data
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Save Button */}
       <div className="flex justify-end">
         <Button
           onClick={handleSave}
           className="bg-gradient-primary hover:scale-105 transition-all duration-300 shadow-medium"
+          disabled={isLoading}
         >
           <Save className="h-4 w-4 mr-2" />
           Save Settings

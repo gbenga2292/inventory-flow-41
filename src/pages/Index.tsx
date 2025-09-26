@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Dashboard } from "@/components/dashboard/Dashboard";
@@ -945,6 +946,7 @@ const Index = () => {
               }
               setVehicles(vehs);
             }}
+            onResetAllData={handleResetAllData}
           />
         );
       case "sites":
@@ -1044,6 +1046,14 @@ const Index = () => {
       updatedAt: new Date(),
     }));
     setAssets(prev => [...prev, ...mapped]);
+  };
+
+  const handleResetAllData = () => {
+    setAssets([]);
+    setWaybills([]);
+    setQuickCheckouts([]);
+    setSites([]);
+    setSiteTransactions([]);
   };
 
   const isAssetInventoryTab = activeTab === "assets";
@@ -1238,24 +1248,20 @@ const Index = () => {
             <DialogHeader>
               <DialogTitle>Edit Return Waybill</DialogTitle>
             </DialogHeader>
-            {(() => {
-              const site = sites.find(s => s.id === editingReturnWaybill?.siteId);
-              console.log('Site found for editingReturnWaybill:', site ? site.name : 'Not found', editingReturnWaybill?.siteId);
-              return editingReturnWaybill && site ? (
-                <ReturnWaybillForm
-                  site={site}
-                  sites={sites}
-                  assets={assets}
-                  employees={employees}
-                  vehicles={vehicles}
-                  initialWaybill={editingReturnWaybill}
-                  isEditMode={true}
-                  onCreateReturnWaybill={handleCreateReturnWaybill}
-                  onUpdateReturnWaybill={handleUpdateReturnWaybill}
-                  onCancel={() => setEditingReturnWaybill(null)}
-                />
-              ) : null;
-            })()}
+            {editingReturnWaybill ? (
+              <ReturnWaybillForm
+                site={sites.find(s => s.id === editingReturnWaybill.siteId) || { id: editingReturnWaybill.siteId, name: 'Unknown Site', location: '', description: '', contactPerson: '', phone: '', status: 'active', createdAt: new Date(), updatedAt: new Date() } as Site}
+                sites={sites}
+                assets={assets}
+                employees={employees}
+                vehicles={vehicles}
+                initialWaybill={editingReturnWaybill}
+                isEditMode={true}
+                onCreateReturnWaybill={handleCreateReturnWaybill}
+                onUpdateReturnWaybill={handleUpdateReturnWaybill}
+                onCancel={() => setEditingReturnWaybill(null)}
+              />
+            ) : null}
           </DialogContent>
         </Dialog>
       </main>
