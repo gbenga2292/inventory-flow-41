@@ -9,7 +9,7 @@ import { FileText, Printer, Calendar, User, Truck, MapPin, Download } from "luci
 interface WaybillDocumentProps {
   waybill: Waybill;
   sites: Site[];
-  companySettings: CompanySettings;
+  companySettings?: CompanySettings;
   onClose: () => void;
 }
 
@@ -202,21 +202,6 @@ export const WaybillDocument = ({ waybill, sites, companySettings, onClose }: Wa
               <span className="font-medium">
                 {waybill.items.reduce((sum, item) => sum + item.returnedQuantity, 0)}
               </span>
-            </div>
-          </div>
-
-          {/* Signatures */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 print:mt-12">
-            <div className="text-center">
-              <div className="border-b border-muted-foreground w-full h-16 mb-2"></div>
-              <p className="text-sm text-muted-foreground">Issued By</p>
-              <p className="text-sm">Date: _______________</p>
-            </div>
-            
-            <div className="text-center">
-              <div className="border-b border-muted-foreground w-full h-16 mb-2"></div>
-              <p className="text-sm text-muted-foreground">Received By</p>
-              <p className="text-sm">Date: _______________</p>
             </div>
           </div>
         </div>

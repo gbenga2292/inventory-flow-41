@@ -4,7 +4,7 @@ import { Waybill, CompanySettings, Site } from "@/types/asset";
 
 interface PDFGenerationOptions {
   waybill: Waybill;
-  companySettings: CompanySettings;
+  companySettings?: CompanySettings;
   sites: Site[];
   type: 'waybill' | 'return';
 }
@@ -29,7 +29,7 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
     const logoWidth = 85;
     const logoHeight = 30;
     const logoY = headerY; // No offset for minimal top space
-    if (companySettings.logo) {
+    if (companySettings?.logo) {
       try {
         pdf.addImage(companySettings.logo, 'PNG', 20, logoY, logoWidth, logoHeight);
       } catch (error) {
@@ -111,13 +111,14 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
     // Company name below (left-aligned, together as footer)
     pdf.setFontSize(12);
     pdf.setFont('times', 'italic');
-    pdf.text(companySettings.companyName || 'Dewatering Construction Ltd', 20, footerY + 8);
+    pdf.text(companySettings?.companyName || 'Dewatering Construction Ltd', 20, footerY + 8);
   };
 
   let yPos = renderHeader();
 
   // Subtitle (centered, only on first page, multi-line if needed)
-  const capitalizedService = waybill.service.charAt(0).toUpperCase() + waybill.service.slice(1);
+  const safeService = waybill.service || 'dewatering';
+  const capitalizedService = safeService.charAt(0).toUpperCase() + safeService.slice(1);
   const firstPageSubtitle = type === 'return'
     ? `Materials Returns for ${capitalizedService} from ${toLocation} to ${fromLocation}`
     : `Materials Waybill for ${capitalizedService} from ${fromLocation} to ${toLocation}`;
@@ -152,8 +153,9 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
         renderHeader();
         currentY = yPos;
       }
+      const safeStatus = item.status || 'outstanding';
       const itemText = type === 'return' 
-        ? `${index + 1}. ${item.assetName} (${item.quantity}) - Returned: ${item.returnedQuantity}, Status: ${item.status.replace('_', ' ').toUpperCase()}`
+        ? `${index + 1}. ${item.assetName} (${item.quantity}) - Returned: ${item.returnedQuantity}, Status: ${safeStatus.replace('_', ' ').toUpperCase()}`
         : `${index + 1}. ${item.assetName} (${item.quantity})`;
       pdf.text(itemText, 20, currentY);
       currentY += 8;

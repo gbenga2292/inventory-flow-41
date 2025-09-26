@@ -208,22 +208,7 @@ export const ReturnWaybillDocument = ({ waybill, sites, companySettings, onClose
                   {waybill.items.reduce((sum, item) => sum + item.returnedQuantity, 0)}
                 </span>
               </div>
-          </div>
-
-          {/* Signatures */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 print:mt-12">
-            <div className="text-center">
-              <div className="border-b border-muted-foreground w-full h-16 mb-2"></div>
-              <p className="text-sm text-muted-foreground">Returned By</p>
-              <p className="text-sm">Date: _______________</p>
             </div>
-
-            <div className="text-center">
-              <div className="border-b border-muted-foreground w-full h-16 mb-2"></div>
-              <p className="text-sm text-muted-foreground">Received By</p>
-              <p className="text-sm">Date: _______________</p>
-            </div>
-          </div>
         </div>
 
         <div className="flex justify-end gap-3 pt-6 print:hidden">

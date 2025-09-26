@@ -24,6 +24,7 @@ interface ReturnWaybillFormProps {
     driverName: string;
     vehicle: string;
     purpose: string;
+    service: string;
     expectedReturnDate?: Date;
   }) => void;
   onUpdateReturnWaybill?: (waybillData: {
@@ -34,6 +35,7 @@ interface ReturnWaybillFormProps {
     driverName: string;
     vehicle: string;
     purpose: string;
+    service: string;
     expectedReturnDate?: Date;
   }) => void;
   onCancel: () => void;
@@ -57,6 +59,7 @@ export const ReturnWaybillForm = ({
   const [driverName, setDriverName] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [purpose, setPurpose] = useState("Material Return");
+  const [service, setService] = useState("dewatering");
 
   const [expectedReturnDate, setExpectedReturnDate] = useState("");
   const [returnToSiteId, setReturnToSiteId] = useState<string | "office">("office");
@@ -68,6 +71,7 @@ export const ReturnWaybillForm = ({
       setDriverName(initialWaybill.driverName || "");
       setVehicle(initialWaybill.vehicle || "");
       setPurpose(initialWaybill.purpose || "Material Return");
+      setService(initialWaybill.service || "dewatering");
       setExpectedReturnDate(initialWaybill.expectedReturnDate ? initialWaybill.expectedReturnDate.toISOString().split('T')[0] : "");
       setReturnToSiteId(initialWaybill.returnToSiteId || "office");
 
@@ -156,6 +160,7 @@ export const ReturnWaybillForm = ({
       driverName,
       vehicle,
       purpose,
+      service,
       expectedReturnDate: expectedReturnDate ? new Date(expectedReturnDate) : undefined
     };
 
@@ -218,8 +223,8 @@ export const ReturnWaybillForm = ({
             </div>
         </div>
 
-        {/* Purpose and Return Date */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Purpose, Service, and Return Date */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="purpose">Purpose</Label>
             <Input
@@ -228,6 +233,19 @@ export const ReturnWaybillForm = ({
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Purpose of return"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="service">Service</Label>
+            <Select value={service} onValueChange={setService}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select service" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="dewatering">Dewatering</SelectItem>
+                <SelectItem value="waterproofing">Waterproofing</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

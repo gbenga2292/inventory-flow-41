@@ -42,7 +42,18 @@ const Index = () => {
   const [editingReturnWaybill, setEditingReturnWaybill] = useState<Waybill | null>(null);
   const [assets, setAssets] = useState<Asset[]>(() => {
     const saved = localStorage.getItem("assets");
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.map((item: any) => ({
+          ...item,
+          createdAt: new Date(item.createdAt),
+          updatedAt: new Date(item.updatedAt)
+        }));
+      } catch {
+        // Fallback to hardcoded if parse fails
+      }
+    }
     return [
       {
         id: "1",
@@ -130,133 +141,155 @@ const Index = () => {
     ]
   });
 
-  const [waybills, setWaybills] = useState<Waybill[]>(() => {
-    const saved = localStorage.getItem("waybills");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        // Fallback to hardcoded if parse fails
-      }
+const [waybills, setWaybills] = useState<Waybill[]>(() => {
+  const saved = localStorage.getItem("waybills");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((item: any) => ({
+        ...item,
+        issueDate: new Date(item.issueDate),
+        expectedReturnDate: new Date(item.expectedReturnDate),
+        createdAt: new Date(item.createdAt),
+        updatedAt: new Date(item.updatedAt)
+      }));
+    } catch {
+      // Fallback to hardcoded if parse fails
     }
-    return [
-      {
-        id: "WB001",
-        items: [
-          { assetId: "1", assetName: "Industrial Water Pump", quantity: 1, returnedQuantity: 0, status: "outstanding" }
-        ],
-        siteId: "site1",
-        driverName: "Mike Driver",
-        vehicle: "Toyota Hilux - ABC-123D",
-        issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-        purpose: "Site delivery",
-        service: "dewatering",
-        status: "outstanding",
-        type: "waybill",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: "RB001",
-        items: [
-          { assetId: "2", assetName: "Waterproof Membrane", quantity: 10, returnedQuantity: 0, status: "outstanding" },
-          { assetId: "4", assetName: "Sealant Tubes", quantity: 5, returnedQuantity: 0, status: "outstanding" }
-        ],
-        siteId: "site1",
-        driverName: "Collins",
-        vehicle: "Hiab Reg No (SMK637YF)",
-        issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-        expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-        purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
-        service: "dewatering",
-        status: "outstanding",
-        type: "return",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: "WB002",
-        items: [
-          { assetId: "3", assetName: "Submersible Pump", quantity: 2, returnedQuantity: 0, status: "outstanding" }
-        ],
-        siteId: "site2",
-        driverName: "Jane Smith",
-        vehicle: "Ford Ranger - XYZ-789A",
-        issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-        expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-        purpose: "Equipment delivery",
-        service: "waterproofing",
-        status: "outstanding",
-        type: "waybill",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ];
-  });
+  }
+  return [
+    {
+      id: "WB001",
+      items: [
+        { assetId: "1", assetName: "Industrial Water Pump", quantity: 1, returnedQuantity: 0, status: "outstanding" }
+      ],
+      siteId: "site1",
+      driverName: "Mike Driver",
+      vehicle: "Toyota Hilux - ABC-123D",
+      issueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      expectedReturnDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      purpose: "Site delivery",
+      service: "dewatering",
+      status: "outstanding",
+      type: "waybill",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "RB001",
+      items: [
+        { assetId: "2", assetName: "Waterproof Membrane", quantity: 10, returnedQuantity: 0, status: "outstanding" },
+        { assetId: "4", assetName: "Sealant Tubes", quantity: 5, returnedQuantity: 0, status: "outstanding" }
+      ],
+      siteId: "site1",
+      driverName: "Collins",
+      vehicle: "Hiab Reg No (SMK637YF)",
+      issueDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+      expectedReturnDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+      purpose: "Materials return for dewatering materials from South Energy X (Eko Atlantic) to DCEL Warehouse",
+      service: "dewatering",
+      status: "outstanding",
+      type: "return",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "WB002",
+      items: [
+        { assetId: "3", assetName: "Submersible Pump", quantity: 2, returnedQuantity: 0, status: "outstanding" }
+      ],
+      siteId: "site2",
+      driverName: "Jane Smith",
+      vehicle: "Ford Ranger - XYZ-789A",
+      issueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+      expectedReturnDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      purpose: "Equipment delivery",
+      service: "waterproofing",
+      status: "outstanding",
+      type: "waybill",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }
+  ];
+});
 
-  const [quickCheckouts, setQuickCheckouts] = useState<QuickCheckout[]>(() => {
-    const saved = localStorage.getItem("quickCheckouts");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        // Fallback to hardcoded if parse fails
-      }
+const [quickCheckouts, setQuickCheckouts] = useState<QuickCheckout[]>(() => {
+  const saved = localStorage.getItem("quickCheckouts");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((item: any) => ({
+        ...item,
+        checkoutDate: new Date(item.checkoutDate)
+      }));
+    } catch {
+      // Fallback to hardcoded if parse fails
     }
-    return [
-      {
-        id: "QC001",
-        assetId: "4",
-        assetName: "Sealant Tubes",
-        quantity: 2,
-        employee: "Mike Johnson",
-        checkoutDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-        expectedReturnDays: 7,
-        status: "outstanding"
-      }
-    ];
-  });
+  }
+  return [
+    {
+      id: "QC001",
+      assetId: "4",
+      assetName: "Sealant Tubes",
+      quantity: 2,
+      employee: "Mike Johnson",
+      checkoutDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+      expectedReturnDays: 7,
+      status: "outstanding"
+    }
+  ];
+});
 
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
-  const [employees, setEmployees] = useState<Employee[]>(() => {
-    const saved = localStorage.getItem("employees");
-    if (saved) return JSON.parse(saved);
-    return [
-      {
-        id: "emp1",
-        name: "John Doe",
-        role: "Driver",
-        phone: "123-456-7890",
-        email: "john@example.com",
-        status: "active",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: "emp2",
-        name: "Jane Smith",
-        role: "Driver",
-        phone: "098-765-4321",
-        email: "jane@example.com",
-        status: "active",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: "emp3",
-        name: "Mike Johnson",
-        role: "Manager",
-        phone: "555-123-4567",
-        email: "mike@example.com",
-        status: "active",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ];
-  });
+const [employees, setEmployees] = useState<Employee[]>(() => {
+  const saved = localStorage.getItem("employees");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((item: any) => ({
+        ...item,
+        createdAt: new Date(item.createdAt),
+        updatedAt: new Date(item.updatedAt)
+      }));
+    } catch {
+      // Fallback to hardcoded if parse fails
+    }
+  }
+  return [
+    {
+      id: "emp1",
+      name: "John Doe",
+      role: "Driver",
+      phone: "123-456-7890",
+      email: "john@example.com",
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "emp2",
+      name: "Jane Smith",
+      role: "Driver",
+      phone: "098-765-4321",
+      email: "jane@example.com",
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "emp3",
+      name: "Mike Johnson",
+      role: "Manager",
+      phone: "555-123-4567",
+      email: "mike@example.com",
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }
+  ];
+});
 
   const [vehicles, setVehicles] = useState<string[]>(() => {
     const saved = localStorage.getItem("vehicles");
@@ -264,34 +297,45 @@ const Index = () => {
     return [];
   });
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
-  const [sites, setSites] = useState<Site[]>(() => {
-    const saved = localStorage.getItem("sites");
-    if (saved) return JSON.parse(saved);
-    return [
-      {
-        id: "site1",
-        name: "Downtown Construction Site",
-        location: "123 Main Street, Downtown",
-        description: "Major building construction project",
-        contactPerson: "John Smith",
-        phone: "+1-555-0123",
-        status: "active",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: "site2",
-        name: "Riverside Development",
-        location: "456 River Road, Riverside",
-        description: "Residential development project",
-        contactPerson: "Sarah Johnson",
-        phone: "+1-555-0456",
-        status: "active",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ];
-  });
+const [sites, setSites] = useState<Site[]>(() => {
+  const saved = localStorage.getItem("sites");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((item: any) => ({
+        ...item,
+        createdAt: new Date(item.createdAt),
+        updatedAt: new Date(item.updatedAt)
+      }));
+    } catch {
+      // Fallback to hardcoded if parse fails
+    }
+  }
+  return [
+    {
+      id: "site1",
+      name: "Downtown Construction Site",
+      location: "123 Main Street, Downtown",
+      description: "Major building construction project",
+      contactPerson: "John Smith",
+      phone: "+1-555-0123",
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      id: "site2",
+      name: "Riverside Development",
+      location: "456 River Road, Riverside",
+      description: "Residential development project",
+      contactPerson: "Sarah Johnson",
+      phone: "+1-555-0456",
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }
+  ];
+});
 
   const [companySettings, setCompanySettings] = useState<CompanySettingsType>(() => {
     const saved = localStorage.getItem("companySettings");
@@ -313,11 +357,21 @@ const Index = () => {
     };
   });
 
-  const [siteTransactions, setSiteTransactions] = useState<SiteTransaction[]>(() => {
-    const saved = localStorage.getItem("siteTransactions");
-    if (saved) return JSON.parse(saved);
-    return [];
-  });
+const [siteTransactions, setSiteTransactions] = useState<SiteTransaction[]>(() => {
+  const saved = localStorage.getItem("siteTransactions");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((item: any) => ({
+        ...item,
+        createdAt: new Date(item.createdAt)
+      }));
+    } catch {
+      // Fallback to empty array if parse fails
+    }
+  }
+  return [];
+});
 
   // Debug log for dialog open state
   useEffect(() => {
@@ -425,9 +479,14 @@ const Index = () => {
       id: waybillId,
       issueDate: waybillData.issueDate || new Date(),
       status: waybillData.status || 'outstanding',
+      service: waybillData.service || 'dewatering',
       type: 'waybill',
       createdAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
+      items: (waybillData.items || []).map(item => ({
+        ...item,
+        status: item.status || 'outstanding'
+      }))
     } as Waybill;
 
     // Note: Asset quantities are NOT updated here - only when waybill is sent to site
@@ -445,20 +504,22 @@ const Index = () => {
 
   const handleDeleteWaybill = (waybill: Waybill) => {
     if (waybill.type === 'return') {
-      // For return waybills: reverse by adding quantities back to site inventory
-      waybill.items.forEach(item => {
-        setAssets(prev => prev.map(asset =>
-          asset.id === item.assetId
-            ? { ...asset, quantity: asset.quantity + item.quantity, updatedAt: new Date() }
-            : asset
-        ));
-      });
+      if (waybill.status !== 'outstanding') {
+        toast({
+          title: "Cannot Delete",
+          description: `Processed returns cannot be deleted.`,
+          variant: "destructive"
+        });
+        return;
+      }
 
+      // For outstanding return waybills: just delete without affecting inventory
+      // since inventory wasn't changed when created
       setWaybills(prev => prev.filter(wb => wb.id !== waybill.id));
 
       toast({
         title: "Return Deleted",
-        description: `Return ${waybill.id} deleted successfully. Items added back to site inventory.`
+        description: `Return ${waybill.id} deleted successfully.`
       });
     } else {
       // For regular waybills: reverse by increasing quantities and removing siteId
@@ -540,13 +601,63 @@ const Index = () => {
     service: string;
     expectedReturnDate?: Date;
   }) => {
+    // Check for existing pending returns or zero stock warnings
+    const warnings: string[] = [];
+    const errors: string[] = [];
+    waybillData.items.forEach(item => {
+      // Check for pending returns
+      const pendingReturns = waybills.filter(wb =>
+        wb.type === 'return' &&
+        wb.status === 'outstanding' &&
+        wb.siteId === waybillData.siteId &&
+        wb.items.some(wbItem => wbItem.assetId === item.assetId)
+      );
+      const pendingQty = pendingReturns.reduce((sum, wb) => {
+        const wbItem = wb.items.find(i => i.assetId === item.assetId);
+        return sum + (wbItem?.quantity || 0);
+      }, 0);
+
+      // Check effective site stock (current site quantity minus pending returns)
+      const siteAsset = assets.find(a => a.id === item.assetId && a.siteId === waybillData.siteId);
+      const currentSiteQty = siteAsset ? siteAsset.quantity : 0;
+      const effectiveAvailable = currentSiteQty - pendingQty;
+
+      if (pendingQty > 0) {
+        warnings.push(`${item.assetName} (${pendingQty} quantity) already has pending return(s) at this site.`);
+      }
+
+      if (effectiveAvailable < item.quantity) {
+        errors.push(`Quantity exceeds what is on site for ${item.assetName}: Only ${effectiveAvailable} effectively available (requested: ${item.quantity}).`);
+      }
+    });
+
+    if (errors.length > 0) {
+      toast({
+        title: "Return Error",
+        description: errors.join(' '),
+        variant: "destructive"
+      });
+      return; // Block creation
+    }
+
+    if (warnings.length > 0) {
+      toast({
+        title: "Return Warning",
+        description: warnings.join(' '),
+        variant: "default"
+      });
+    }
+
     // Generate sequential return waybill ID
     const returnCount = waybills.filter(wb => wb.type === 'return').length + 1;
     const returnId = `RB${returnCount.toString().padStart(3, '0')}`;
 
     const newReturnWaybill = {
       id: returnId,
-      items: waybillData.items as WaybillItem[],
+      items: waybillData.items.map(item => ({
+        ...item,
+        status: item.status || 'outstanding'
+      })) as WaybillItem[],
       siteId: waybillData.siteId,
       returnToSiteId: waybillData.returnToSiteId,
       driverName: waybillData.driverName,
@@ -554,7 +665,7 @@ const Index = () => {
       issueDate: new Date(),
       expectedReturnDate: waybillData.expectedReturnDate,
       purpose: waybillData.purpose,
-      service: waybillData.service,
+      service: waybillData.service || 'dewatering',
       status: 'outstanding' as const,
       type: 'return' as const,
       createdAt: new Date(),
@@ -628,9 +739,12 @@ const Index = () => {
   };
 
   const handleViewWaybill = (waybill: Waybill) => {
+    console.log('handleViewWaybill called with waybill:', waybill.id, waybill.type);
     if (waybill.type === 'return') {
+      console.log('Setting showReturnWaybillDocument for return waybill');
       setShowReturnWaybillDocument(waybill);
     } else {
+      console.log('Setting showWaybillDocument for regular waybill');
       setShowWaybillDocument(waybill);
     }
   };
@@ -658,7 +772,30 @@ const Index = () => {
   };
 
   const handleProcessReturn = (returnData: { waybillId: string; items: ReturnItem[] }) => {
-    // Validate that returned quantities do not exceed originally sent quantities
+    // Global validation: Ensure total returns don't exceed total sent for each asset across all waybills
+    returnData.items.forEach(returnItem => {
+      const totalSent = waybills.reduce((sum, wb) => {
+        if (wb.type === 'waybill' && wb.status !== 'return_completed') {  // Only count active waybills
+          const item = wb.items.find(i => i.assetId === returnItem.assetId);
+          return sum + (item?.quantity || 0);
+        }
+        return sum;
+      }, 0);
+
+      const totalAlreadyReturned = waybills.reduce((sum, wb) => {
+        if (wb.type === 'return') {
+          const item = wb.items.find(i => i.assetId === returnItem.assetId);
+          return sum + (item?.returnedQuantity || 0);
+        }
+        return sum;
+      }, 0);
+
+      if (totalAlreadyReturned + returnItem.quantity > totalSent) {
+        throw new Error(`Total returns (${totalAlreadyReturned + returnItem.quantity}) exceed sent quantity (${totalSent}) for asset ${returnItem.assetName} (assetId: ${returnItem.assetId}).`);
+      }
+    });
+
+    // Per-waybill validation (existing)
     for (const returnItem of returnData.items) {
       const originalWaybill = waybills.find(wb => wb.id === returnData.waybillId);
       if (!originalWaybill) {
@@ -671,7 +808,7 @@ const Index = () => {
       }
       const totalReturned = originalItem.returnedQuantity + returnItem.quantity;
       if (totalReturned > originalItem.quantity) {
-        throw new Error(`Return quantity for assetId ${returnItem.assetId} exceeds quantity sent out.`);
+        throw new Error(`Return quantity for assetId ${returnItem.assetId} exceeds quantity sent out in this waybill.`);
       }
     }
 
@@ -762,7 +899,8 @@ const Index = () => {
       }
     });
 
-    // Record site transactions for returned items
+    // Record site transactions for returned items - link to original waybill if possible
+    const originalWaybill = waybills.find(wb => wb.id === returnData.waybillId && wb.type === 'waybill');
     const returnTransactions: SiteTransaction[] = returnData.items.map(returnItem => ({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       siteId: siteId || '',
@@ -771,7 +909,7 @@ const Index = () => {
       quantity: returnItem.quantity,
       type: 'in' as const,
       transactionType: 'return' as const,
-      referenceId: returnData.waybillId,
+      referenceId: originalWaybill?.id || returnData.waybillId,  // Prefer original waybill ID for traceability
       referenceType: 'return_waybill' as const,
       condition: returnItem.condition,
       notes: `Return processed: ${returnItem.condition}`,
@@ -779,7 +917,19 @@ const Index = () => {
       createdBy: waybill?.driverName
     }));
 
-    setSiteTransactions(prev => [...prev, ...returnTransactions]);
+    // Prevent duplicates: Check if similar transaction already exists (same asset, quantity, reference, recent timestamp)
+    const recentTime = Date.now() - 5000;  // Within 5 seconds
+    const filteredTransactions = returnTransactions.filter(newTrans => {
+      return !siteTransactions.some(existing => 
+        existing.assetId === newTrans.assetId &&
+        existing.quantity === newTrans.quantity &&
+        existing.referenceId === newTrans.referenceId &&
+        existing.type === newTrans.type &&
+        new Date(existing.createdAt).getTime() > recentTime
+      );
+    });
+
+    setSiteTransactions(prev => [...prev, ...filteredTransactions]);
 
     setShowReturnForm(null);
 
@@ -889,6 +1039,7 @@ const Index = () => {
           waybills={waybills}
           assets={assets}
           employees={employees}
+          onViewWaybill={handleViewWaybill}
           onPrepareReturnWaybill={(site) => {
             setActiveTab("prepare-return-waybill");
             setSelectedSite(site);
@@ -1092,6 +1243,21 @@ const Index = () => {
               const newSites = prev.filter(site => site.id !== siteId);
               localStorage.setItem("sites", JSON.stringify(newSites));
               return newSites;
+            });
+          }}
+          onUpdateAsset={(updatedAsset) => {
+            if (!isAuthenticated) {
+              toast({
+                title: "Authentication Required",
+                description: "Please login to update assets",
+                variant: "destructive"
+              });
+              return;
+            }
+            setAssets(prev => {
+              const newAssets = prev.map(asset => (asset.id === updatedAsset.id ? updatedAsset : asset));
+              localStorage.setItem("assets", JSON.stringify(newAssets));
+              return newAssets;
             });
           }}
           onCreateWaybill={handleCreateWaybill}

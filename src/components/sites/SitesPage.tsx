@@ -28,6 +28,7 @@ interface SitesPageProps {
   onAddSite: (site: Site) => void;
   onUpdateSite: (site: Site) => void;
   onDeleteSite: (siteId: string) => void;
+  onUpdateAsset: (asset: Asset) => void;
   onCreateWaybill: (waybillData: { siteId: string; items: WaybillItem[]; driverName: string; vehicle: string; purpose: string; expectedReturnDate?: Date; }) => void;
   onCreateReturnWaybill: (waybillData: {
     siteId: string;
@@ -41,7 +42,7 @@ interface SitesPageProps {
   onProcessReturn: (returnData: any) => void;
 }
 
-export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transactions, companySettings, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
+export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transactions, companySettings, onAddSite, onUpdateSite, onDeleteSite, onUpdateAsset, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
   const [showForm, setShowForm] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
@@ -55,6 +56,8 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
   const [transactionsView, setTransactionsView] = useState<'table' | 'tree' | 'flow'>('table');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
+  const [showDeleteAssetDialog, setShowDeleteAssetDialog] = useState(false);
+  const [assetToDelete, setAssetToDelete] = useState<Asset | null>(null);
   const [selectedWaybill, setSelectedWaybill] = useState<Waybill | null>(null);
   const [showWaybillView, setShowWaybillView] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -89,6 +92,43 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
       onDeleteSite(siteToDelete.id);
       setShowDeleteDialog(false);
       setSiteToDelete(null);
+    }
+  };
+
+  const handleDeleteAsset = (asset: Asset) => {
+    if (!selectedSite) return;
+
+    // Check if there's any outstanding waybill for this site that includes this asset
+    const hasOutstandingWaybill = waybills.some(waybill =>
+      waybill.siteId === selectedSite.id &&
+      waybill.status !== 'return_completed' &&
+      waybill.items.some(item => item.assetName === asset.name)
+    );
+
+    if (hasOutstandingWaybill) {
+      toast({
+        title: "Cannot Remove Asset",
+        description: "This asset is part of an outstanding waybill. Use the return process to remove it.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Show confirmation dialog
+    setAssetToDelete(asset);
+    setShowDeleteAssetDialog(true);
+  };
+
+  const confirmDeleteAsset = () => {
+    if (assetToDelete) {
+      const updatedAsset = { ...assetToDelete, siteId: undefined, quantity: 0, updatedAt: new Date() };
+      onUpdateAsset(updatedAsset);
+      setShowDeleteAssetDialog(false);
+      setAssetToDelete(null);
+      toast({
+        title: "Asset Removed",
+        description: `${assetToDelete.name} has been removed from ${selectedSite?.name}.`,
+      });
     }
   };
 
@@ -265,17 +305,43 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
                   <p className="text-muted-foreground">No materials assigned to this site.</p>
                 ) : (
                   <div className="space-y-2">
-                    {assets.filter(asset => asset.siteId === selectedSite.id).map((asset) => (
-                      <div key={asset.id} className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
-                        <div>
-                          <p className="font-medium">{asset.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {asset.quantity} {asset.unitOfMeasurement} • {asset.category}
-                          </p>
+                    {assets.filter(asset => asset.siteId === selectedSite.id).map((asset) => {
+                      // Check if this asset is part of any outstanding waybill for this site
+                      const hasWaybill = waybills.some(waybill =>
+                        waybill.siteId === selectedSite.id &&
+                        waybill.status !== 'return_completed' &&
+                        waybill.items.some(item => item.assetName === asset.name)
+                      );
+
+                      return (
+                        <div key={asset.id} className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
+                          <div>
+                            <p className="font-medium">{asset.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {asset.quantity} {asset.unitOfMeasurement} • {asset.category}
+                            </p>
+                            {hasWaybill && (
+                              <p className="text-xs text-orange-600 mt-1">
+                              
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline">{asset.type}</Badge>
+                            {!hasWaybill && (
+                              <Button
+                                onClick={() => handleDeleteAsset(asset)}
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                        <Badge variant="outline">{asset.type}</Badge>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -738,8 +804,23 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog open={showDeleteAssetDialog} onOpenChange={setShowDeleteAssetDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Asset from Site</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove "{assetToDelete?.name}" from "{selectedSite?.name}"? This will set the asset quantity to 0 and remove it from this site.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteAsset}>Remove</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Waybill View Modal */}
-      {showWaybillView && selectedWaybill && companySettings && (
+      {showWaybillView && selectedWaybill && (
         <WaybillDocument
           waybill={selectedWaybill}
           sites={sites}

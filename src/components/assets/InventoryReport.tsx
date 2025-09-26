@@ -23,19 +23,21 @@ export const InventoryReport = ({ assets, companySettings }: InventoryReportProp
     setLoading(true);
     const doc = new jsPDF();
 
-    // Add company logo if available
+    // Add company logo in top left corner if available
     if (companySettings?.logo) {
       try {
-        doc.addImage(companySettings.logo, 'PNG', 10, 10, 50, 20);
+        doc.addImage(companySettings.logo, 'PNG', 10, 10, 40, 25);
       } catch (e) {
         // Ignore logo errors
       }
     }
 
+    // Company name and title positioned to the right of logo
+    doc.setFont("times", "normal");
     doc.setFontSize(18);
-    doc.text(companySettings?.companyName || "Company", 70, 20);
+    doc.text(companySettings?.companyName || "Company", 60, 20);
     doc.setFontSize(14);
-    doc.text(title, 70, 30);
+    doc.text(title, 60, 30);
 
     const tableData = filteredAssets.map(asset => [
       asset.name,

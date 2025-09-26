@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction } from "@/types/asset";
 import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -44,9 +45,25 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
   const [vehicleName, setVehicleName] = useState("");
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [isRestoreOpen, setIsRestoreOpen] = useState(false);
+  const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [selectedBackupItems, setSelectedBackupItems] = useState(new Set([
+    'assets', 'waybills', 'quickCheckouts', 'sites', 'siteTransactions', 'employees', 'vehicles', 'companySettings'
+  ]));
+
+  const backupOptions = [
+    { id: 'assets', label: 'Assets' },
+    { id: 'waybills', label: 'Waybills & Returns' },
+    { id: 'quickCheckouts', label: 'Quick Checkouts' },
+    { id: 'sites', label: 'Sites' },
+    { id: 'siteTransactions', label: 'Site Transactions' },
+    { id: 'employees', label: 'Employees' },
+    { id: 'vehicles', label: 'Vehicles' },
+    { id: 'companySettings', label: 'Company Settings' }
+  ];
 
   const defaultSettings: CompanySettingsType = {
     companyName: "Dewatering Construction Ltd",
@@ -145,54 +162,81 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     }
   };
 
-  const handleBackup = async () => {
+  const handleBackup = async (selectedItems: Set<string>) => {
     setIsLoading(true);
     setError(null);
     try {
-      // Collect all current app state
-      const backupData = {
-        assets: assets.map(asset => ({
+      // Collect selected current app state
+      const backupData: any = {};
+
+      if (selectedItems.has('assets')) {
+        backupData.assets = assets.map(asset => ({
           ...asset,
           createdAt: asset.createdAt.toISOString(),
           updatedAt: asset.updatedAt.toISOString()
-        })),
-        waybills: waybills.map(waybill => ({
+        }));
+      }
+
+      if (selectedItems.has('waybills')) {
+        backupData.waybills = waybills.map(waybill => ({
           ...waybill,
           issueDate: waybill.issueDate.toISOString(),
           expectedReturnDate: waybill.expectedReturnDate?.toISOString(),
           createdAt: waybill.createdAt.toISOString(),
           updatedAt: waybill.updatedAt.toISOString()
-        })),
-        quick_checkouts: quickCheckouts.map(checkout => ({
+        }));
+      }
+
+      if (selectedItems.has('quickCheckouts')) {
+        backupData.quick_checkouts = quickCheckouts.map(checkout => ({
           ...checkout,
           checkoutDate: checkout.checkoutDate.toISOString()
-        })),
-        sites: sites.map(site => ({
+        }));
+      }
+
+      if (selectedItems.has('sites')) {
+        backupData.sites = sites.map(site => ({
           ...site,
           createdAt: site.createdAt.toISOString(),
           updatedAt: site.updatedAt.toISOString()
-        })),
-        site_transactions: siteTransactions.map(transaction => ({
+        }));
+      }
+
+      if (selectedItems.has('siteTransactions')) {
+        backupData.site_transactions = siteTransactions.map(transaction => ({
           ...transaction,
           createdAt: transaction.createdAt.toISOString()
-        })),
-        employees: employees.map(emp => ({
+        }));
+      }
+
+      if (selectedItems.has('employees')) {
+        backupData.employees = employees.map(emp => ({
           ...emp,
           createdAt: emp.createdAt.toISOString(),
           updatedAt: emp.updatedAt.toISOString()
-        })),
-        vehicles,
-        company_settings: [{
+        }));
+      }
+
+      if (selectedItems.has('vehicles')) {
+        backupData.vehicles = vehicles;
+      }
+
+      if (selectedItems.has('companySettings')) {
+        backupData.company_settings = [{
           ...settings,
           logo: settings.logo // Keep as is, assuming string or null
-        }]
-      };
+        }];
+      }
+
+      const now = new Date();
+      const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-'); // YYYY-MM-DDTHH-MM-SS format
+      const filename = `inventory-backup-${timestamp}.json`;
 
       const backupBlob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
-      saveAs(backupBlob, 'inventory-backup.json');
+      saveAs(backupBlob, filename);
       toast({
         title: "Backup Created",
-        description: "Data has been backed up to inventory-backup.json."
+        description: `Selected data has been backed up to ${filename}.`
       });
     } catch (err) {
       setError("Failed to create backup. Please try again.");
@@ -204,6 +248,15 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleBackupConfirm = () => {
+    handleBackup(selectedBackupItems);
+    setIsBackupDialogOpen(false);
+  };
+
+  const handleBackupCancel = () => {
+    setIsBackupDialogOpen(false);
   };
 
   const handleRestore = async () => {
@@ -548,10 +601,53 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
               </AlertDialogContent>
             </AlertDialog>
 
-            <Button variant="outline" onClick={handleBackup} disabled={isLoading} className="gap-2">
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4" />}
-              Backup Data
-            </Button>
+            <Dialog open={isBackupDialogOpen} onOpenChange={setIsBackupDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" disabled={isLoading} className="gap-2">
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4" />}
+                  Backup Data
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Select Backup Items</DialogTitle>
+                  <DialogDescription>
+                    Choose which data types to include in the backup. All are selected by default.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  {backupOptions.map((option) => (
+                    <div key={option.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={option.id}
+                        checked={selectedBackupItems.has(option.id)}
+                        onCheckedChange={(checked) => {
+                          const newSet = new Set(selectedBackupItems);
+                          if (checked) {
+                            newSet.add(option.id);
+                          } else {
+                            newSet.delete(option.id);
+                          }
+                          setSelectedBackupItems(newSet);
+                        }}
+                      />
+                      <Label htmlFor={option.id} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        {option.label}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={handleBackupCancel}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleBackupConfirm} disabled={isLoading || selectedBackupItems.size === 0}>
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                    Create Backup
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
 
             <Dialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen}>
               <DialogTrigger asChild>

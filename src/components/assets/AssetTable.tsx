@@ -41,7 +41,7 @@ interface AssetTableProps {
   onUpdateAsset: (asset: Asset) => void;
 }
 
-type SortField = 'name' | 'quantity' | 'location';
+type SortField = 'name' | 'quantity' | 'location' | 'stockStatus';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -52,12 +52,18 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState<'all' | 'dewatering' | 'waterproofing'>('all');
   const [filterType, setFilterType] = useState<'all' | 'consumable' | 'non-consumable' | 'tools' | 'equipment'>('all');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'damaged' | 'missing' | 'maintenance'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'damaged' | 'missing' | 'maintenance' | 'out-of-stock' | 'low-stock' | 'in-stock'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<Partial<Asset>>({});
 
+
+  const getStockStatus = (quantity: number): number => {
+    if (quantity === 0) return 0; // Out of Stock
+    if (quantity < 10) return 1; // Low Stock
+    return 2; // In Stock
+  };
 
   const filteredAndSortedAssets = useMemo(() => {
     let filtered = assets.filter(asset => {
@@ -68,7 +74,19 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
       
       const matchesCategory = filterCategory === 'all' || asset.category === filterCategory;
       const matchesType = filterType === 'all' || asset.type === filterType;
-      const matchesStatus = filterStatus === 'all' || (asset.status || 'active') === filterStatus;
+
+      let matchesStatus = filterStatus === 'all';
+      if (!matchesStatus) {
+        if (['active', 'damaged', 'missing', 'maintenance'].includes(filterStatus)) {
+          matchesStatus = (asset.status || 'active') === filterStatus;
+        } else if (filterStatus === 'out-of-stock') {
+          matchesStatus = asset.quantity === 0;
+        } else if (filterStatus === 'low-stock') {
+          matchesStatus = asset.quantity > 0 && asset.quantity < 10;
+        } else if (filterStatus === 'in-stock') {
+          matchesStatus = asset.quantity >= 10;
+        }
+      }
       
       return matchesSearch && matchesCategory && matchesType && matchesStatus;
     });
@@ -77,6 +95,11 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
     filtered.sort((a, b) => {
       let aValue: any = a[sortField];
       let bValue: any = b[sortField];
+
+      if (sortField === 'stockStatus') {
+        aValue = getStockStatus(a.quantity);
+        bValue = getStockStatus(b.quantity);
+      }
 
       // Handle undefined/null values
       if (aValue === undefined || aValue === null) aValue = '';
@@ -102,7 +125,7 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
     });
 
     return filtered;
-  }, [assets, searchTerm, filterCategory, filterType, filterStatus, sortField, sortDirection]);
+  }, [assets, searchTerm, filterCategory, filterType, filterStatus, sortField, sortDirection, getStockStatus]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -242,6 +265,9 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                 <SelectItem value="damaged">Damaged</SelectItem>
                 <SelectItem value="missing">Missing</SelectItem>
                 <SelectItem value="maintenance">Maintenance</SelectItem>
+                <SelectItem value="out-of-stock">Out of Stock</SelectItem>
+                <SelectItem value="low-stock">Low Stock</SelectItem>
+                <SelectItem value="in-stock">In Stock</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -262,7 +288,7 @@ export const AssetTable = ({ assets, onEdit, onDelete, onUpdateAsset }: AssetTab
                 {!isMobile && <TableHead>Category</TableHead>}
                 {!isMobile && <TableHead>Type</TableHead>}
                 <SortableHeader field="location">Location</SortableHeader>
-                <TableHead>Status</TableHead>
+                <SortableHeader field="stockStatus">Stock Status</SortableHeader>
                 <TableHead className="w-16">Actions</TableHead>
               </TableRow>
             </TableHeader>

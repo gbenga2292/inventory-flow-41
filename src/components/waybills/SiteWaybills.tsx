@@ -3,13 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Site, Waybill, Asset, Employee } from "@/types/asset";
-import { MapPin, FileText, RotateCcw, Truck, Package } from "lucide-react";
+import { MapPin, FileText, RotateCcw, Truck, Package, Eye } from "lucide-react";
 
 interface SiteWaybillsProps {
   sites: Site[];
   waybills: Waybill[];
   assets: Asset[];
   employees: Employee[];
+  onViewWaybill?: (waybill: Waybill) => void;
   onPrepareReturnWaybill: (site: Site) => void;
   onProcessReturn: (site: Site) => void;
 }
@@ -19,6 +20,7 @@ export const SiteWaybills = ({
   waybills,
   assets,
   employees,
+  onViewWaybill,
   onPrepareReturnWaybill,
   onProcessReturn
 }: SiteWaybillsProps) => {
@@ -31,11 +33,11 @@ export const SiteWaybills = ({
   };
 
   const getOutstandingWaybills = (siteId: string) => {
-    return getSiteWaybills(siteId).filter(waybill => waybill.status === 'outstanding');
+    return getSiteWaybills(siteId).filter(waybill => waybill.type === 'waybill' && waybill.status === 'outstanding');
   };
 
   const getReturnInitiatedWaybills = (siteId: string) => {
-    return getSiteWaybills(siteId).filter(waybill => waybill.status === 'return_initiated');
+    return getSiteWaybills(siteId).filter(waybill => waybill.type === 'return' && waybill.status === 'outstanding');
   };
 
   return (
@@ -121,16 +123,28 @@ export const SiteWaybills = ({
                     <h4 className="font-medium mb-3">Recent Waybills</h4>
                     <div className="space-y-2">
                       {siteWaybills.slice(0, 3).map((waybill) => (
-                        <div key={waybill.id} className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
-                          <div>
+                        <div key={waybill.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg gap-2">
+                          <div className="flex-1">
                             <p className="font-medium">{waybill.id}</p>
                             <p className="text-sm text-muted-foreground">
                               {waybill.driverName} • {waybill.items.length} items
                             </p>
                           </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              console.log('Viewing waybill from site view:', waybill.id, waybill.type);
+                              onViewWaybill?.(waybill);
+                            }}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
                           <Badge variant={
-                            waybill.status === 'outstanding' ? 'default' :
-                            waybill.status === 'return_initiated' ? 'secondary' : 'outline'
+                            waybill.type === 'return' 
+                              ? (waybill.status === 'outstanding' ? 'secondary' : 'outline')
+                              : (waybill.status === 'outstanding' ? 'default' : 'outline')
                           }>
                             {waybill.status.replace('_', ' ')}
                           </Badge>
