@@ -155,7 +155,7 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
       }
       const safeStatus = item.status || 'outstanding';
       const itemText = type === 'return' 
-        ? `${index + 1}. ${item.assetName} (${item.quantity}) - Returned: ${item.returnedQuantity}, Status: ${safeStatus.replace('_', ' ').toUpperCase()}`
+        ? `${index + 1}. ${item.assetName} (${item.quantity})`
         : `${index + 1}. ${item.assetName} (${item.quantity})`;
       pdf.text(itemText, 20, currentY);
       currentY += 8;

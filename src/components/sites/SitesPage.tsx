@@ -16,6 +16,7 @@ import SiteForm from "./SiteForm";
 import { ReturnWaybillForm } from "../waybills/ReturnWaybillForm";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface SitesPageProps {
   sites: Site[];
@@ -328,16 +329,26 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transa
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge variant="outline">{asset.type}</Badge>
-                            {!hasWaybill && (
-                              <Button
-                                onClick={() => handleDeleteAsset(asset)}
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    onClick={() => handleDeleteAsset(asset)}
+                                    variant="ghost"
+                                    size="sm"
+                                    className={`h-8 w-8 p-0 ${hasWaybill ? 'text-muted-foreground cursor-not-allowed' : 'text-destructive hover:text-destructive'}`}
+                                    disabled={hasWaybill}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </TooltipTrigger>
+                                {hasWaybill && (
+                                  <TooltipContent>
+                                    <p>This asset is part of an outstanding waybill. Use the return process to remove it.</p>
+                                  </TooltipContent>
+                                )}
+                              </Tooltip>
+                            </TooltipProvider>
                           </div>
                         </div>
                       );

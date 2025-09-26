@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { logActivity } from "@/utils/activityLogger";
 
 interface SiteFormProps {
   site?: Site | null;
@@ -60,6 +61,18 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
       updatedAt: new Date(),
     };
     onSave(newSite);
+
+    // Log site creation if it's a new site
+    if (!site) {
+      logActivity({
+        userId: 'current_user',
+        userName: 'Admin',
+        action: 'create',
+        entity: 'site',
+        entityId: newSite.id,
+        details: `Added site ${newSite.name} at ${newSite.location}`
+      });
+    }
   };
 
   return (

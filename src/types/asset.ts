@@ -128,3 +128,14 @@ export interface SiteTransaction {
   createdAt: Date;
   createdBy?: string; // user who performed the action
 }
+
+export interface Activity {
+  id: string;
+  userId: string;
+  userName?: string;
+  action: 'create' | 'update' | 'delete' | 'process_return' | 'add_site' | 'update_site' | 'delete_site' | 'add_asset' | 'update_asset' | 'delete_asset' | 'add_employee' | 'backup' | 'restore';
+  entity: 'waybill' | 'return' | 'site' | 'asset' | 'employee' | 'company_settings' | 'activities' | 'vehicle';
+  entityId?: string;
+  details?: string;
+  timestamp: Date;
+}

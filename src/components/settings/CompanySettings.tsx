@@ -8,12 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction } from "@/types/asset";
-import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun } from "lucide-react";
+import { CompanySettings as CompanySettingsType, Employee, Asset, Waybill, QuickCheckout, Site, SiteTransaction, Activity } from "@/types/asset";
+import { Settings, Upload, Save, Building, Phone, Globe, Trash2, Download, UploadCloud, Loader2, Sun, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "next-themes";
 import { Switch } from "@/components/ui/switch";
 import { saveAs } from "file-saver";
+import { logActivity, exportActivitiesToTxt } from "@/utils/activityLogger";
 
 interface CompanySettingsProps {
   settings: CompanySettingsType;
@@ -102,6 +103,17 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
       updatedAt: new Date(),
     };
     onEmployeesChange([...employees, newEmployee]);
+
+    // Log employee creation
+    logActivity({
+      userId: 'current_user',
+      userName: 'Admin',
+      action: 'add_employee',
+      entity: 'employee',
+      entityId: newEmployee.id,
+      details: `Added employee ${newEmployee.name} as ${newEmployee.role}`
+    });
+
     setEmployeeName("");
     setEmployeeRole("driver");
   };
@@ -112,7 +124,18 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
 
   const handleAddVehicle = () => {
     if (!vehicleName.trim()) return;
-    onVehiclesChange([...vehicles, vehicleName.trim()]);
+    const newVehicle = vehicleName.trim();
+    onVehiclesChange([...vehicles, newVehicle]);
+
+    // Log vehicle addition
+    logActivity({
+      userId: 'current_user',
+      userName: 'Admin',
+      action: 'create',
+      entity: 'vehicle',
+      details: `Added vehicle ${newVehicle}`
+    });
+
     setVehicleName("");
   };
 
@@ -238,6 +261,15 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
         title: "Backup Created",
         description: `Selected data has been backed up to ${filename}.`
       });
+
+      // Log backup activity
+      logActivity({
+        userId: 'current_user', // TODO: Get from AuthContext
+        userName: 'Admin',
+        action: 'backup',
+        entity: 'activities',
+        details: `Backed up ${Array.from(selectedItems).join(', ')}`
+      });
     } catch (err) {
       setError("Failed to create backup. Please try again.");
       toast({
@@ -298,6 +330,15 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
         title: "Data Restored",
         description: "Data has been restored successfully."
       });
+
+      // Log restore activity
+      logActivity({
+        userId: 'current_user', // TODO: Get from AuthContext
+        userName: 'Admin',
+        action: 'restore',
+        entity: 'activities',
+        details: 'Restored data from backup file'
+      });
     } catch (err) {
       setError("Failed to restore data. Invalid file or error occurred.");
       toast({
@@ -309,6 +350,37 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
       setIsLoading(false);
       setIsRestoreOpen(false);
       setRestoreFile(null);
+    }
+  };
+
+  const handleBackupActivities = () => {
+    try {
+      const txtContent = exportActivitiesToTxt();
+      const now = new Date();
+      const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-');
+      const filename = `activities-log-${timestamp}.txt`;
+
+      const txtBlob = new Blob([txtContent], { type: 'text/plain' });
+      saveAs(txtBlob, filename);
+      toast({
+        title: "Activities Log Backed Up",
+        description: `Activities log has been exported to ${filename}.`
+      });
+
+      // Log the backup activity
+      logActivity({
+        userId: 'current_user', // TODO: Get from AuthContext
+        userName: 'Admin',
+        action: 'backup',
+        entity: 'activities',
+        details: 'Exported activities log to TXT'
+      });
+    } catch (err) {
+      toast({
+        title: "Backup Failed",
+        description: "An error occurred while exporting activities log.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -648,6 +720,11 @@ export const CompanySettings = ({ settings, onSave, employees, onEmployeesChange
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+
+            <Button variant="outline" onClick={handleBackupActivities} disabled={isLoading} className="gap-2">
+              <FileText className="h-4 w-4" />
+              Backup Activities Log (TXT)
+            </Button>
 
             <Dialog open={isRestoreOpen} onOpenChange={setIsRestoreOpen}>
               <DialogTrigger asChild>

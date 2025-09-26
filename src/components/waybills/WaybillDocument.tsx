@@ -14,12 +14,14 @@ interface WaybillDocumentProps {
 }
 
 export const WaybillDocument = ({ waybill, sites, companySettings, onClose }: WaybillDocumentProps) => {
+  const documentType = waybill.type === 'return' ? 'Return Waybill' : 'Waybill';
+
   const handlePrint = () => {
     const { pdf } = generateProfessionalPDF({
       waybill,
       companySettings,
       sites,
-      type: 'waybill'
+      type: waybill.type
     });
     const blob = pdf.output('blob');
     const url = URL.createObjectURL(blob);
@@ -40,9 +42,9 @@ export const WaybillDocument = ({ waybill, sites, companySettings, onClose }: Wa
       waybill,
       companySettings,
       sites,
-      type: 'waybill'
+      type: waybill.type
     });
-    const fileName = `Waybill_${waybill.id}.pdf`;
+    const fileName = `${documentType.replace(' ', '_').toLowerCase()}_${waybill.id}.pdf`;
     pdf.save(fileName);
   };
 

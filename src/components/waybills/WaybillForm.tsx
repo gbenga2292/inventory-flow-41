@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Asset, Waybill, WaybillItem, Site, Employee } from "@/types/asset";
 import { FileText, Plus, Minus, X } from "lucide-react";
+import { logActivity } from "@/utils/activityLogger";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface WaybillFormProps {
   assets: Asset[];
@@ -29,6 +31,7 @@ interface WaybillFormData {
 }
 
 export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybill, onCancel }: WaybillFormProps) => {
+  const { isAuthenticated } = useAuth();
   const [formData, setFormData] = useState<WaybillFormData>({
     siteId: '',
     driverName: '',
@@ -105,6 +108,16 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
       status: 'outstanding',
       type: 'waybill'
     };
+
+    // Log activity if authenticated
+    if (isAuthenticated) {
+      logActivity({
+        userId: 'current_user',
+        action: 'create',
+        entity: 'waybill',
+        details: `Created waybill for site ${sites.find(s => s.id === formData.siteId)?.name || formData.siteId} with ${formData.items.length} items`
+      });
+    }
 
     onCreateWaybill(waybillData);
   };
