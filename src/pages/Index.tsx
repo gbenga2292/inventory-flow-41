@@ -9,6 +9,7 @@ import { AssetTable } from "@/components/assets/AssetTable";
 import { AddAssetForm } from "@/components/assets/AddAssetForm";
 import { WaybillList } from "@/components/waybills/WaybillList";
 import { WaybillForm } from "@/components/waybills/WaybillForm";
+import { EditWaybillForm } from "@/components/waybills/EditWaybillForm";
 import { WaybillDocument } from "@/components/waybills/WaybillDocument";
 import { ReturnForm } from "@/components/waybills/ReturnForm";
 import { SiteWaybills } from "@/components/waybills/SiteWaybills";
@@ -17,13 +18,13 @@ import { ReturnWaybillDocument } from "@/components/waybills/ReturnWaybillDocume
 import { ReturnProcessingDialog } from "@/components/waybills/ReturnProcessingDialog";
 import { QuickCheckoutForm } from "@/components/checkout/QuickCheckoutForm";
 import { CompanySettings } from "@/components/settings/CompanySettings";
-import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee, ReturnItem } from "@/types/asset";
+import { Asset, Waybill, WaybillItem, QuickCheckout, ReturnBill, Site, CompanySettings as CompanySettingsType, Employee, ReturnItem, SiteTransaction } from "@/types/asset";
 import { ReturnsList } from "@/components/waybills/ReturnsList";
 import { useToast } from "@/hooks/use-toast";
 import { BulkImportAssets } from "@/components/assets/BulkImportAssets";
 import { InventoryReport } from "@/components/assets/InventoryReport";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { SitesPage } from "@/components/sites/SitesPage";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -37,6 +38,7 @@ const Index = () => {
   const [showReturnWaybillDocument, setShowReturnWaybillDocument] = useState<Waybill | null>(null);
   const [showReturnForm, setShowReturnForm] = useState<Waybill | null>(null);
   const [processingReturnWaybill, setProcessingReturnWaybill] = useState<Waybill | null>(null);
+  const [editingWaybill, setEditingWaybill] = useState<Waybill | null>(null);
   const [assets, setAssets] = useState<Asset[]>(() => {
     const saved = localStorage.getItem("assets");
     if (saved) return JSON.parse(saved);
@@ -290,6 +292,12 @@ const Index = () => {
     };
   });
 
+  const [siteTransactions, setSiteTransactions] = useState<SiteTransaction[]>(() => {
+    const saved = localStorage.getItem("siteTransactions");
+    if (saved) return JSON.parse(saved);
+    return [];
+  });
+
   // Save assets to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem("assets", JSON.stringify(assets));
@@ -306,6 +314,10 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem("vehicles", JSON.stringify(vehicles));
   }, [vehicles]);
+
+  useEffect(() => {
+    localStorage.setItem("siteTransactions", JSON.stringify(siteTransactions));
+  }, [siteTransactions]);
 
   const handleAddAsset = (assetData: Omit<Asset, 'id' | 'createdAt' | 'updatedAt'>) => {
     if (!isAuthenticated) {
@@ -366,9 +378,13 @@ const Index = () => {
   };
 
   const handleCreateWaybill = (waybillData: Partial<Waybill>) => {
+    // Generate sequential waybill ID
+    const waybillCount = waybills.filter(wb => wb.type === 'waybill').length + 1;
+    const waybillId = `WB${waybillCount.toString().padStart(3, '0')}`;
+
     const newWaybill: Waybill = {
       ...waybillData,
-      id: `WB${Date.now().toString().slice(-6)}`,
+      id: waybillId,
       issueDate: waybillData.issueDate || new Date(),
       status: waybillData.status || 'outstanding',
       type: 'waybill',
@@ -376,14 +392,8 @@ const Index = () => {
       updatedAt: new Date()
     } as Waybill;
 
-    // Update asset quantities and siteId
-    waybillData.items?.forEach(item => {
-      setAssets(prev => prev.map(asset =>
-        asset.id === item.assetId
-          ? { ...asset, quantity: asset.quantity - item.quantity, siteId: waybillData.siteId, updatedAt: new Date() }
-          : asset
-      ));
-    });
+    // Note: Asset quantities are NOT updated here - only when waybill is sent to site
+    // This allows waybills to be created without immediately affecting inventory
 
     setWaybills(prev => [...prev, newWaybill]);
     setShowWaybillDocument(newWaybill);
@@ -397,11 +407,11 @@ const Index = () => {
 
   const handleDeleteWaybill = (waybill: Waybill) => {
     if (waybill.type === 'return') {
-      // For return waybills: reverse by subtracting from office quantity and adding back to site
+      // For return waybills: reverse by adding quantities back to site inventory
       waybill.items.forEach(item => {
         setAssets(prev => prev.map(asset =>
           asset.id === item.assetId
-            ? { ...asset, quantity: asset.quantity - item.quantity, siteId: waybill.siteId, updatedAt: new Date() }
+            ? { ...asset, quantity: asset.quantity + item.quantity, updatedAt: new Date() }
             : asset
         ));
       });
@@ -410,7 +420,7 @@ const Index = () => {
 
       toast({
         title: "Return Deleted",
-        description: `Return ${waybill.id} deleted successfully. Items added back to site.`
+        description: `Return ${waybill.id} deleted successfully. Items added back to site inventory.`
       });
     } else {
       // For regular waybills: reverse by increasing quantities and removing siteId
@@ -432,29 +442,71 @@ const Index = () => {
   };
 
   const handleSentToSite = (waybill: Waybill) => {
+    // Update waybill status
     setWaybills(prev => prev.map(wb =>
       wb.id === waybill.id
         ? { ...wb, status: 'sent_to_site' as const, updatedAt: new Date() }
         : wb
     ));
 
+    // Move materials to site: set site quantity and siteId
+    waybill.items.forEach(item => {
+      setAssets(prev => prev.map(asset => {
+        if (asset.id === item.assetId) {
+          if (asset.siteId === undefined) {
+            // Office asset, set to site quantity
+            return { ...asset, quantity: item.quantity, siteId: waybill.siteId, updatedAt: new Date() };
+          } else if (asset.siteId === waybill.siteId) {
+            // Already at this site, add to site quantity
+            return { ...asset, quantity: asset.quantity + item.quantity, updatedAt: new Date() };
+          } else {
+            // At different site, move to new site
+            return { ...asset, quantity: item.quantity, siteId: waybill.siteId, updatedAt: new Date() };
+          }
+        }
+        return asset;
+      }));
+    });
+
+    // Record site transactions
+    const newTransactions: SiteTransaction[] = waybill.items.map(item => ({
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      siteId: waybill.siteId,
+      assetId: item.assetId,
+      assetName: item.assetName,
+      quantity: item.quantity,
+      type: 'out' as const,
+      transactionType: 'waybill' as const,
+      referenceId: waybill.id,
+      referenceType: 'waybill' as const,
+      notes: waybill.purpose,
+      createdAt: new Date(),
+      createdBy: waybill.driverName
+    }));
+
+    setSiteTransactions(prev => [...prev, ...newTransactions]);
+
     toast({
       title: "Waybill Sent to Site",
-      description: `Waybill ${waybill.id} marked as sent to site`
+      description: `Waybill ${waybill.id} sent to site. Materials moved to site inventory.`
     });
   };
 
   const handleCreateReturnWaybill = (waybillData: {
     siteId: string;
     returnToSiteId?: string;
-    items: { assetId: string; assetName: string; quantity: number; returnedQuantity: number; status: 'outstanding' | 'return_initiated' | 'return_completed' | 'lost' | 'damaged' }[];
+    items: WaybillItem[];
     driverName: string;
     vehicle: string;
     purpose: string;
     expectedReturnDate?: Date;
   }) => {
+    // Generate sequential return waybill ID
+    const returnCount = waybills.filter(wb => wb.type === 'return').length + 1;
+    const returnId = `RB${returnCount.toString().padStart(3, '0')}`;
+
     const newReturnWaybill = {
-      id: `RB${Date.now().toString().slice(-6)}`,
+      id: returnId,
       items: waybillData.items as WaybillItem[],
       siteId: waybillData.siteId,
       driverName: waybillData.driverName,
@@ -468,14 +520,7 @@ const Index = () => {
       updatedAt: new Date()
     } as Waybill;
 
-    // Update asset quantities by adding returned quantities back to office
-    waybillData.items.forEach(item => {
-      setAssets(prev => prev.map(asset =>
-        asset.id === item.assetId
-          ? { ...asset, quantity: asset.quantity + item.quantity, siteId: undefined, updatedAt: new Date() }
-          : asset
-      ));
-    });
+
 
     setWaybills(prev => [...prev, newReturnWaybill]);
     setShowReturnWaybillDocument(newReturnWaybill);
@@ -483,7 +528,7 @@ const Index = () => {
 
     toast({
       title: "Return Waybill Created",
-      description: `Return waybill ${newReturnWaybill.id} created successfully`
+      description: `Return waybill ${newReturnWaybill.id} created successfully.`
     });
   };
 
@@ -493,6 +538,10 @@ const Index = () => {
     } else {
       setShowWaybillDocument(waybill);
     }
+  };
+
+  const handleEditWaybill = (waybill: Waybill) => {
+    setEditingWaybill(waybill);
   };
 
   const handleInitiateReturn = (waybill: Waybill) => {
@@ -524,6 +573,10 @@ const Index = () => {
       }
     }
 
+    // Get the waybill to know which site this return is from
+    const waybill = waybills.find(wb => wb.id === returnData.waybillId);
+    const siteId = waybill?.siteId;
+
     // Update waybill items with returned quantities
     setWaybills(prev => prev.map(waybill => {
       if (waybill.id === returnData.waybillId) {
@@ -535,7 +588,7 @@ const Index = () => {
               returnedQuantity: item.returnedQuantity + returnItem.quantity,
               status: (item.returnedQuantity + returnItem.quantity >= item.quantity)
                 ? 'return_completed' as const
-                : 'return_initiated' as const
+                : 'partial_returned' as const
             };
           }
           return item;
@@ -546,28 +599,85 @@ const Index = () => {
         return {
           ...waybill,
           items: updatedItems,
-          status: allItemsReturned ? 'return_completed' as const : 'return_initiated' as const,
+          status: allItemsReturned ? 'return_completed' as const : 'partial_returned' as const,
           updatedAt: new Date()
         };
       }
       return waybill;
     }));
 
-    // Update asset quantities and counts based on return condition
+    // Update site inventory by decreasing quantities for returned items
     returnData.items.forEach(returnItem => {
       setAssets(prev => prev.map(asset => {
-        if (asset.id === returnItem.assetId) {
-          if (returnItem.condition === 'good') {
-            return { ...asset, quantity: asset.quantity + returnItem.quantity, updatedAt: new Date() };
-          } else if (returnItem.condition === 'damaged') {
-            return { ...asset, damagedCount: (asset.damagedCount || 0) + returnItem.quantity, updatedAt: new Date() };
-          } else if (returnItem.condition === 'missing') {
-            return { ...asset, missingCount: (asset.missingCount || 0) + returnItem.quantity, updatedAt: new Date() };
-          }
+        if (asset.id === returnItem.assetId && asset.siteId === siteId) {
+          const newQuantity = asset.quantity - returnItem.quantity;
+          return {
+            ...asset,
+            quantity: newQuantity,
+            siteId: newQuantity <= 0 ? undefined : asset.siteId,
+            updatedAt: new Date()
+          };
         }
         return asset;
       }));
     });
+
+    // Update office inventory based on return condition
+    returnData.items.forEach(returnItem => {
+      if (returnItem.condition === 'good') {
+        setAssets(prev => {
+          const officeAsset = prev.find(a => a.id === returnItem.assetId && !a.siteId);
+          if (officeAsset) {
+            return prev.map(a => a.id === officeAsset.id ? { ...a, quantity: a.quantity + returnItem.quantity, updatedAt: new Date() } : a);
+          } else {
+            const asset = prev.find(a => a.id === returnItem.assetId);
+            if (asset) {
+              const newOfficeAsset = {
+                ...asset,
+                siteId: undefined,
+                quantity: returnItem.quantity,
+                updatedAt: new Date()
+              };
+              return [...prev, newOfficeAsset];
+            }
+            return prev;
+          }
+        });
+      } else if (returnItem.condition === 'damaged') {
+        setAssets(prev => prev.map(asset => {
+          if (asset.id === returnItem.assetId) {
+            return { ...asset, damagedCount: (asset.damagedCount || 0) + returnItem.quantity, updatedAt: new Date() };
+          }
+          return asset;
+        }));
+      } else if (returnItem.condition === 'missing') {
+        setAssets(prev => prev.map(asset => {
+          if (asset.id === returnItem.assetId) {
+            return { ...asset, missingCount: (asset.missingCount || 0) + returnItem.quantity, updatedAt: new Date() };
+          }
+          return asset;
+        }));
+      }
+    });
+
+    // Record site transactions for returned items
+    const returnTransactions: SiteTransaction[] = returnData.items.map(returnItem => ({
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      siteId: siteId || '',
+      assetId: returnItem.assetId,
+      assetName: returnItem.assetName,
+      quantity: returnItem.quantity,
+      type: 'in' as const,
+      transactionType: 'return' as const,
+      referenceId: returnData.waybillId,
+      referenceType: 'return_waybill' as const,
+      condition: returnItem.condition,
+      notes: `Return processed: ${returnItem.condition}`,
+      createdAt: new Date(),
+      createdBy: waybill?.driverName
+    }));
+
+    setSiteTransactions(prev => [...prev, ...returnTransactions]);
 
     setShowReturnForm(null);
 
@@ -654,6 +764,7 @@ const Index = () => {
           waybills={waybills.filter(wb => wb.type === 'waybill')}
           sites={sites}
           onViewWaybill={handleViewWaybill}
+          onEditWaybill={handleEditWaybill}
           onInitiateReturn={handleInitiateReturn}
           onDeleteWaybill={handleDeleteWaybill}
           onSentToSite={handleSentToSite}
@@ -680,8 +791,8 @@ const Index = () => {
             setSelectedSite(site);
           }}
           onProcessReturn={(site) => {
-            // For simplicity, open return form for first return initiated waybill at site
-            const returnInitiatedWaybill = waybills.find(wb => wb.siteId === site.id && wb.status === 'return_initiated');
+            // For simplicity, open return form for first outstanding return waybill at site
+            const returnInitiatedWaybill = waybills.find(wb => wb.siteId === site.id && wb.type === 'return' && wb.status === 'outstanding');
             if (returnInitiatedWaybill) {
               setShowReturnForm(returnInitiatedWaybill);
               setActiveTab("returns");
@@ -696,8 +807,12 @@ const Index = () => {
           employees={employees}
           vehicles={vehicles}
           onCreateReturnWaybill={(waybillData) => {
+            // Generate sequential return waybill ID
+            const returnCount = waybills.filter(wb => wb.type === 'return').length + 1;
+            const returnId = `RB${returnCount.toString().padStart(3, '0')}`;
+
             const newReturnWaybill: Waybill = {
-              id: `RB${Date.now().toString().slice(-6)}`,
+              id: returnId,
               items: waybillData.items,
               siteId: waybillData.siteId,
               driverName: waybillData.driverName,
@@ -794,6 +909,7 @@ const Index = () => {
           waybills={waybills}
           employees={employees}
           vehicles={vehicles}
+          transactions={siteTransactions}
           onAddSite={site => {
             if (!isAuthenticated) {
               toast({
@@ -1040,6 +1156,35 @@ const Index = () => {
           onClose={() => setShowReturnWaybillDocument(null)} 
         />
       )}
+
+      {/* Edit Waybill Dialog */}
+      <Dialog open={!!editingWaybill} onOpenChange={open => !open && setEditingWaybill(null)}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Waybill {editingWaybill?.id}</DialogTitle>
+          </DialogHeader>
+          {editingWaybill && (
+            <EditWaybillForm
+              waybill={editingWaybill}
+              assets={assets}
+              sites={sites}
+              employees={employees}
+              vehicles={vehicles}
+              onUpdate={(updatedWaybill) => {
+                setWaybills(prev => prev.map(wb =>
+                  wb.id === updatedWaybill.id ? { ...wb, ...updatedWaybill, updatedAt: new Date() } : wb
+                ));
+                setEditingWaybill(null);
+                toast({
+                  title: "Waybill Updated",
+                  description: `Waybill ${updatedWaybill.id} updated successfully`
+                });
+              }}
+              onCancel={() => setEditingWaybill(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       </main>
     </div>
   );

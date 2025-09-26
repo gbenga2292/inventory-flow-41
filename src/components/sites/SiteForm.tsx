@@ -16,6 +16,7 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
   const [name, setName] = useState(site?.name || "");
   const [location, setLocation] = useState(site?.location || "");
   const [description, setDescription] = useState(site?.description || "");
+  const [clientName, setClientName] = useState(site?.clientName || "");
   const [contactPerson, setContactPerson] = useState(site?.contactPerson || "");
   const [phone, setPhone] = useState(site?.phone || "");
   const [status, setStatus] = useState(site?.status || "active");
@@ -25,6 +26,7 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
       setName(site.name);
       setLocation(site.location);
       setDescription(site.description || "");
+      setClientName(site.clientName || "");
       setContactPerson(site.contactPerson || "");
       setPhone(site.phone || "");
       setStatus(site.status || "active");
@@ -32,6 +34,7 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
       setName("");
       setLocation("");
       setDescription("");
+      setClientName("");
       setContactPerson("");
       setPhone("");
       setStatus("active");
@@ -49,6 +52,7 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
       name,
       location,
       description,
+      clientName,
       contactPerson,
       phone,
       status,
@@ -76,6 +80,10 @@ const SiteForm = ({ site, onSave, onCancel, open }: SiteFormProps) => {
           <div>
             <label className="block mb-1 font-medium">Description</label>
             <Textarea value={description} onChange={e => setDescription(e.target.value)} />
+          </div>
+          <div>
+            <label className="block mb-1 font-medium">Client Name</label>
+            <Input value={clientName} onChange={e => setClientName(e.target.value)} />
           </div>
           <div>
             <label className="block mb-1 font-medium">Contact Person</label>

@@ -39,7 +39,7 @@ export const WaybillForm = ({ assets, sites, employees, vehicles, onCreateWaybil
     items: []
   });
 
-  const availableAssets = assets.filter(asset => asset.quantity > 0);
+  const availableAssets = assets.filter(asset => asset.quantity > 0 && !asset.siteId);
 
   const handleAddItem = () => {
     setFormData(prev => ({

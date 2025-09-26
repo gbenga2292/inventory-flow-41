@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Site, Asset, Waybill, WaybillItem, Employee, CompanySettings } from "@/types/asset";
-import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, Package, Download } from "lucide-react";
+import { Site, Asset, Waybill, WaybillItem, Employee, CompanySettings, SiteTransaction } from "@/types/asset";
+import { MapPin, Plus, Edit, Trash2, MoreVertical, FileText, Package, Download, Activity } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +22,7 @@ interface SitesPageProps {
   waybills: Waybill[];
   employees: Employee[];
   vehicles: string[];
+  transactions: SiteTransaction[];
   companySettings?: CompanySettings;
   onAddSite: (site: Site) => void;
   onUpdateSite: (site: Site) => void;
@@ -37,7 +40,7 @@ interface SitesPageProps {
   onProcessReturn: (returnData: any) => void;
 }
 
-export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
+export const SitesPage = ({ sites, assets, waybills, employees, vehicles, transactions, onAddSite, onUpdateSite, onDeleteSite, onCreateWaybill, onCreateReturnWaybill, onProcessReturn }: SitesPageProps) => {
   const [showForm, setShowForm] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
@@ -45,6 +48,12 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
   const [showReturnWaybillForm, setShowReturnWaybillForm] = useState(false);
   const [showReportPreview, setShowReportPreview] = useState(false);
   const [previewAssets, setPreviewAssets] = useState<Asset[]>([]);
+  const [showReportTypeDialog, setShowReportTypeDialog] = useState(false);
+  const [selectedSiteForReport, setSelectedSiteForReport] = useState<Site | null>(null);
+  const [showTransactionsModal, setShowTransactionsModal] = useState(false);
+  const [transactionsView, setTransactionsView] = useState<'table' | 'tree' | 'flow'>('table');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [siteToDelete, setSiteToDelete] = useState<Site | null>(null);
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
 
@@ -67,9 +76,16 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
     setShowForm(false);
   };
 
-  const handleDelete = (siteId: string) => {
-    if (confirm("Are you sure you want to delete this site?")) {
-      onDeleteSite(siteId);
+  const handleDelete = (site: Site) => {
+    setSiteToDelete(site);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = () => {
+    if (siteToDelete) {
+      onDeleteSite(siteToDelete.id);
+      setShowDeleteDialog(false);
+      setSiteToDelete(null);
     }
   };
 
@@ -84,9 +100,57 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
   };
 
   const handleGenerateReport = (site: Site) => {
-    const siteAssets = assets.filter(asset => asset.siteId === site.id);
-    setPreviewAssets(siteAssets);
-    setShowReportPreview(true);
+    setSelectedSiteForReport(site);
+    setShowReportTypeDialog(true);
+  };
+
+  const handleGenerateMaterialsReport = () => {
+    if (selectedSiteForReport) {
+      const siteAssets = assets.filter(asset => asset.siteId === selectedSiteForReport.id);
+      setPreviewAssets(siteAssets);
+      setShowReportPreview(true);
+      setShowReportTypeDialog(false);
+    }
+  };
+
+  const handleGenerateTransactionsReport = () => {
+    if (selectedSiteForReport) {
+      // Generate PDF directly for transactions
+      const siteTransactions = transactions
+        .filter(t => t.siteId === selectedSiteForReport.id)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      const doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.text("Site Transactions Report", 20, 20);
+      doc.setFontSize(14);
+      doc.text(`${selectedSiteForReport.name} - Transaction History`, 20, 30);
+
+      const tableData = siteTransactions.map(transaction => [
+        new Date(transaction.createdAt).toLocaleString(),
+        transaction.type.toUpperCase(),
+        transaction.assetName,
+        transaction.quantity.toString(),
+        transaction.referenceId,
+        transaction.notes || ''
+      ]);
+
+      autoTable(doc, {
+        startY: 40,
+        head: [['Date', 'Type', 'Asset', 'Quantity', 'Reference', 'Notes']],
+        body: tableData,
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [22, 160, 133] }
+      });
+
+      doc.save(`${selectedSiteForReport.name}_transactions_report.pdf`);
+      setShowReportTypeDialog(false);
+    }
+  };
+
+  const handleShowTransactions = (site: Site) => {
+    setSelectedSite(site);
+    setShowTransactionsModal(true);
   };
 
   const generateReport = (assetsToReport: Asset[], title: string) => {
@@ -111,6 +175,40 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
     });
 
     doc.save(`${title.replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  };
+
+  const generateWaybillPDF = (waybill: Waybill) => {
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.text(`${waybill.type === 'return' ? 'Return Waybill' : 'Waybill'} - ${waybill.id}`, 20, 20);
+    doc.setFontSize(12);
+    doc.text(`Driver: ${waybill.driverName}`, 20, 30);
+    doc.text(`Vehicle: ${waybill.vehicle}`, 20, 35);
+    doc.text(`Site: ${sites.find(s => s.id === waybill.siteId)?.name || 'Unknown Site'}`, 20, 40);
+    doc.text(`Issue Date: ${waybill.issueDate.toLocaleDateString()}`, 20, 45);
+    doc.text(`Status: ${waybill.status.replace('_', ' ').toUpperCase()}`, 20, 50);
+    if (waybill.purpose) {
+      doc.text(`Purpose: ${waybill.purpose}`, 20, 55);
+    }
+    if (waybill.expectedReturnDate) {
+      doc.text(`Expected Return: ${waybill.expectedReturnDate.toLocaleDateString()}`, 20, 60);
+    }
+
+    const tableData = waybill.items.map(item => [
+      item.assetName,
+      item.quantity.toString()
+    ]);
+
+    autoTable(doc, {
+      startY: 70,
+      head: [['Asset Name', 'Quantity']],
+      body: tableData,
+      styles: { fontSize: 10 },
+      headStyles: { fillColor: [22, 160, 133] }
+    });
+
+    doc.save(`${waybill.type === 'return' ? 'return_' : ''}waybill_${waybill.id}.pdf`);
   };
 
   return (
@@ -181,22 +279,39 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                   <p className="text-muted-foreground">No waybills for this site.</p>
                 ) : (
                   <div className="space-y-2">
-                    {waybills.filter(waybill => waybill.siteId === selectedSite.id).map((waybill) => (
-                      <div key={waybill.id} className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
-                        <div>
-                          <p className="font-medium">{waybill.id}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {waybill.driverName} • {waybill.items.length} items • {waybill.status}
-                          </p>
+                    {waybills.filter(waybill => waybill.siteId === selectedSite.id).map((waybill) => {
+                      let badgeVariant: "default" | "secondary" | "outline" = 'outline';
+                      if (waybill.status === 'outstanding') {
+                        badgeVariant = 'default';
+                      } else if (waybill.status === 'sent_to_site' || waybill.status === 'partial_returned') {
+                        badgeVariant = 'secondary';
+                      } else if (waybill.status === 'return_completed') {
+                        badgeVariant = 'default';
+                      }
+                      return (
+                        <div key={waybill.id} className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
+                          <div>
+                            <p className="font-medium">{waybill.id}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {waybill.driverName} • {waybill.items.length} items • {waybill.status}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={badgeVariant}>
+                              {waybill.status.replace('_', ' ')}
+                            </Badge>
+                            <Button
+                              onClick={() => generateWaybillPDF(waybill)}
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
-                        <Badge variant={
-                          waybill.status === 'outstanding' ? 'default' :
-                          waybill.status === 'return_initiated' ? 'secondary' : 'outline'
-                        }>
-                          {waybill.status.replace('_', ' ')}
-                        </Badge>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -206,6 +321,14 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                 <Button onClick={() => handleCreateReturnWaybill(selectedSite)} className="flex-1">
                   <FileText className="h-4 w-4 mr-2" />
                   Create Return Waybill
+                </Button>
+                <Button
+                  onClick={() => handleShowTransactions(selectedSite)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  <Activity className="h-4 w-4 mr-2" />
+                  View Transactions
                 </Button>
                 <Button
                   onClick={() => handleGenerateReport(selectedSite)}
@@ -234,12 +357,36 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
         />
       )}
 
+      {/* Report Type Selection Dialog */}
+      {showReportTypeDialog && selectedSiteForReport && (
+        <Dialog open={showReportTypeDialog} onOpenChange={setShowReportTypeDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Generate Report for {selectedSiteForReport.name}</DialogTitle>
+              <DialogDescription>
+                Choose the type of report to generate.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-3 pt-4">
+              <Button onClick={handleGenerateMaterialsReport} className="flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                Materials on Site
+              </Button>
+              <Button onClick={handleGenerateTransactionsReport} variant="outline" className="flex items-center gap-2">
+                <Activity className="h-4 w-4" />
+                Site Transactions
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* Report Preview Dialog */}
-      {showReportPreview && selectedSite && (
+      {showReportPreview && selectedSiteForReport && (
         <Dialog open={showReportPreview} onOpenChange={setShowReportPreview}>
           <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{selectedSite.name} - Materials Preview</DialogTitle>
+              <DialogTitle>{selectedSiteForReport.name} - Materials Preview</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <Table>
@@ -259,11 +406,207 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                 </TableBody>
               </Table>
               <div className="flex justify-end">
-                <Button onClick={() => generateReport(previewAssets, `${selectedSite.name} Materials Report`)}>
+                <Button onClick={() => generateReport(previewAssets, `${selectedSiteForReport.name} Materials Report`)}>
                   <Download className="h-4 w-4 mr-2" />
                   Download PDF
                 </Button>
               </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Transactions Modal */}
+      {showTransactionsModal && selectedSite && (
+        <Dialog open={showTransactionsModal} onOpenChange={setShowTransactionsModal}>
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5" />
+                <DialogTitle>{selectedSite.name} - Transaction History</DialogTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={transactionsView} onValueChange={(value) => setTransactionsView(value as 'table' | 'tree' | 'flow')}>
+                  <SelectTrigger className="w-[120px]">
+                    <SelectValue placeholder="View" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="table">Table View</SelectItem>
+                    <SelectItem value="tree">Tree View</SelectItem>
+                    <SelectItem value="flow">Flow View</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </DialogHeader>
+            <div className="space-y-4">
+              {transactionsView === 'tree' ? (
+                // Tree View - Group by referenceId (waybill) or date
+                <div className="space-y-4">
+                  {(() => {
+                    const siteTransactions = transactions
+                      .filter((t) => t.siteId === selectedSite.id)
+                      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+                    
+                    // Group by referenceId (waybill ID)
+                    const grouped = siteTransactions.reduce((acc, t) => {
+                      const key = t.referenceId || 'Unassigned';
+                      if (!acc[key]) acc[key] = [];
+                      acc[key].push(t);
+                      return acc;
+                    }, {} as Record<string, SiteTransaction[]>);
+
+                    return Object.entries(grouped).map(([ref, txns]) => (
+                      <div key={ref} className="border rounded-lg p-4">
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <FileText className="h-4 w-4" />
+                          {ref === 'Unassigned' ? 'Miscellaneous Transactions' : `Waybill/Ref: ${ref}`}
+                          <Badge variant="outline" className="ml-auto">
+                            {txns.length} items
+                          </Badge>
+                        </h4>
+                        <div className="space-y-2 ml-4">
+                          {txns.map((transaction) => (
+                            <div key={transaction.id} className="flex justify-between items-center p-2 bg-muted/50 rounded">
+                              <div className="flex flex-col">
+                                <span className="text-sm font-medium">{transaction.assetName}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {new Date(transaction.createdAt).toLocaleDateString()} • {transaction.type.toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="text-right">
+                                <span className="font-semibold">{transaction.quantity}</span>
+                                <span className="text-xs text-muted-foreground block">{transaction.notes || 'No notes'}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                  {transactions.filter((t) => t.siteId === selectedSite.id).length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">No transactions for this site yet.</p>
+                  )}
+                </div>
+              ) : transactionsView === 'flow' ? (
+                // Flow View - Group by inflows (in) and outflows (out)
+                <div className="space-y-6">
+                  {(() => {
+                    const siteTransactions = transactions
+                      .filter((t) => t.siteId === selectedSite.id)
+                      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+                    
+                    const inflows = siteTransactions.filter(t => t.type === 'in');
+                    const outflows = siteTransactions.filter(t => t.type === 'out');
+
+                    return (
+                      <>
+                        <div>
+                          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <Activity className="h-4 w-4 text-green-500" />
+                            Inflows (From Office/Other Sites)
+                          </h3>
+                          {inflows.length === 0 ? (
+                            <p className="text-muted-foreground">No inflows recorded.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {inflows.map((transaction) => (
+                                <div key={transaction.id} className="flex justify-between items-center p-3 border rounded-lg">
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{transaction.assetName}</span>
+                                    <span className="text-sm text-muted-foreground">
+                                      From: {transaction.referenceId || 'Office/Direct'} • {transaction.type.toUpperCase()}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="font-semibold text-green-600">+{transaction.quantity}</span>
+                                    <span className="text-xs text-muted-foreground block">
+                                      {new Date(transaction.createdAt).toLocaleString()}
+                                    </span>
+                                    {transaction.notes && <span className="text-xs block">{transaction.notes}</span>}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <Activity className="h-4 w-4 text-red-500" />
+                            Outflows (To Sites/Office)
+                          </h3>
+                          {outflows.length === 0 ? (
+                            <p className="text-muted-foreground">No outflows recorded.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {outflows.map((transaction) => (
+                                <div key={transaction.id} className="flex justify-between items-center p-3 border rounded-lg">
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{transaction.assetName}</span>
+                                    <span className="text-sm text-muted-foreground">
+                                      To: {transaction.referenceId || 'Site/Office'} • {transaction.type.toUpperCase()}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="font-semibold text-red-600">-{transaction.quantity}</span>
+                                    <span className="text-xs text-muted-foreground block">
+                                      {new Date(transaction.createdAt).toLocaleString()}
+                                    </span>
+                                    {transaction.notes && <span className="text-xs block">{transaction.notes}</span>}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
+                  {transactions.filter((t) => t.siteId === selectedSite.id).length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">No transactions for this site yet.</p>
+                  )}
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Asset</TableHead>
+                      <TableHead>Quantity</TableHead>
+                      <TableHead>Reference</TableHead>
+                      <TableHead>Notes</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions
+                      .filter((t) => t.siteId === selectedSite.id)
+                      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                      .map((transaction) => (
+                        <TableRow key={transaction.id}>
+                          <TableCell>{new Date(transaction.createdAt).toLocaleString()}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={transaction.type === "in" ? "default" : "secondary"}
+                            >
+                              {transaction.type.toUpperCase()}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-medium">{transaction.assetName}</TableCell>
+                          <TableCell>{transaction.quantity}</TableCell>
+                          <TableCell>{transaction.referenceId}</TableCell>
+                          <TableCell className="text-sm">{transaction.notes}</TableCell>
+                        </TableRow>
+                      ))}
+                    {transactions.filter((t) => t.siteId === selectedSite.id).length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground h-24">
+                          No transactions for this site yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
             </div>
           </DialogContent>
         </Dialog>
@@ -315,7 +658,7 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
                           });
                           return;
                         }
-                        handleDelete(site.id);
+                        handleDelete(site);
                       }}>
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
@@ -368,6 +711,21 @@ export const SitesPage = ({ sites, assets, waybills, employees, vehicles, onAddS
         onCancel={() => setShowForm(false)}
         open={showForm}
       />
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Site</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{siteToDelete?.name}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

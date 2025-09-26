@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 import { Waybill, CompanySettings, Site } from "@/types/asset";
 
 interface PDFGenerationOptions {
@@ -141,28 +142,43 @@ export const generateProfessionalPDF = ({ waybill, companySettings, sites, type 
     const noItemsY = pageHeight - 50;
     pdf.text('No items listed', 20, noItemsY);
   } else {
-    let currentY = yPos;
-    
-    waybill.items.forEach((item, index) => {
-      if (currentY > pageHeight - 60) { // Leave space for footer
-        pdf.addPage();
-        currentY = renderHeader(); // Header without subtitle on subsequent pages
-        renderFooter(); // Footer on every page
+    // Use autoTable for items
+    const tableData = waybill.items.map(item => [
+      item.assetName,
+      item.quantity.toString(),
+      ...(type === 'return' ? [item.returnedQuantity.toString(), item.status.replace('_', ' ').toUpperCase()] : [])
+    ]);
+
+    const tableOptions = {
+      startY: yPos,
+      head: type === 'return'
+        ? [['Asset Name', 'Quantity Expected', 'Quantity Returned', 'Status']]
+        : [['Asset Name', 'Quantity']],
+      body: tableData,
+      styles: {
+        font: 'times',
+        fontSize: 10,
+        cellPadding: 3
+      },
+      margin: { left: 20, right: 20 },
+      didDrawPage: (data) => {
+        // Add footer on each page
+        renderFooter();
       }
-      
-      const itemText = `${index + 1}. ${item.assetName} (${item.quantity})`;
-      pdf.text(itemText, 20, currentY);
-      currentY += 6;
-    });
-    
-    // Ensure footer on last page if not already (but since loop checks, it should be)
-    if (currentY > pageHeight - 60) {
+    };
+
+    autoTable(pdf, tableOptions);
+
+    // If table spans multiple pages, add footer to additional pages
+    const finalY = tableOptions.startY + (tableData.length * 6) + 20; // Approximate
+    if (finalY > pageHeight - 60) {
+      pdf.addPage();
+      renderHeader();
       renderFooter();
     }
   }
   
   // Return the PDF instance for external handling (save/print)
   const fileName = `${type === 'return' ? 'Return' : 'Waybill'}_for_${waybill.service}_${toLocation.replace(/\s+/g, '_')}.pdf`;
-  pdf.internal.filename = fileName; // Store filename for external use
-  return pdf;
+  return { pdf, fileName };
 };

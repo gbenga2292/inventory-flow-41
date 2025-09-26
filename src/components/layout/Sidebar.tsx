@@ -12,7 +12,8 @@ import {
   MapPin,
   PlusCircle,
   LogOut,
-  LogIn
+  LogIn,
+  Activity
 } from "lucide-react";
 
 interface SidebarProps {
@@ -36,6 +37,11 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       icon: FileText
     },
     {
+      id: "returns",
+      label: "Returns",
+      icon: FileText
+    },
+    {
       id: "assets",
       label: "Asset Inventory",
       icon: Package
@@ -49,11 +55,6 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
       id: "create-waybill",
       label: "Create Waybill",
       icon: PlusCircle
-    },
-    {
-      id: "returns",
-      label: "Returns",
-      icon: FileText
     },
     {
       id: "quick-checkout",

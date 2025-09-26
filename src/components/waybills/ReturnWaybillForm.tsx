@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Site, Asset, Employee, WaybillItem } from "@/types/asset";
 import { MapPin, Package } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ReturnWaybillFormProps {
   site: Site;
@@ -43,6 +44,7 @@ export const ReturnWaybillForm = ({
   const [service, setService] = useState("dewatering");
   const [expectedReturnDate, setExpectedReturnDate] = useState("");
   const [returnToSiteId, setReturnToSiteId] = useState<string | "office">("office");
+  const { toast } = useToast();
 
   // Get assets that are at this site and have quantity > 0
   const siteAssets = assets.filter(asset => asset.siteId === site.id && asset.quantity > 0);
@@ -71,12 +73,20 @@ export const ReturnWaybillForm = ({
     e.preventDefault();
 
     if (selectedItems.length === 0) {
-      alert("Please select at least one material to return.");
+      toast({
+        title: "No Materials Selected",
+        description: "Please select at least one material to return.",
+        variant: "destructive",
+      });
       return;
     }
 
     if (!driverName || !vehicle) {
-      alert("Please select a driver and vehicle.");
+      toast({
+        title: "Missing Required Fields",
+        description: "Please select a driver and vehicle.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -84,7 +94,11 @@ export const ReturnWaybillForm = ({
     for (const item of selectedItems) {
       const asset = siteAssets.find(a => a.id === item.assetId);
       if (!asset || item.quantity > asset.quantity) {
-        alert(`Invalid quantity for ${asset?.name || 'unknown asset'}`);
+        toast({
+          title: "Invalid Quantity",
+          description: `Quantity for ${asset?.name || 'unknown asset'} exceeds available stock.`,
+          variant: "destructive",
+        });
         return;
       }
     }
@@ -266,17 +280,7 @@ export const ReturnWaybillForm = ({
                       <div key={item.assetId} className="flex justify-between items-center text-sm">
                         <span>{asset?.name}</span>
                         <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            min="1"
-                            max={asset?.quantity}
-                            value={item.quantity}
-                            onChange={(e) => {
-                              const val = Math.min(Math.max(1, parseInt(e.target.value) || 1), asset?.quantity || 1);
-                              handleQuantityChange(item.assetId, val);
-                            }}
-                            className="w-16 text-center border-0 bg-background focus:bg-background"
-                          />
+                          <span className="w-16 text-center font-medium">{item.quantity}</span>
                           <span>{asset?.unitOfMeasurement}</span>
                         </div>
                       </div>

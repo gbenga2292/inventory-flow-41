@@ -29,7 +29,7 @@ export interface Waybill {
   expectedReturnDate?: Date;
   purpose: string;
   service: string;
-  status: 'outstanding' | 'return_initiated' | 'return_completed' | 'sent_to_site';
+  status: 'outstanding' | 'partial_returned' | 'return_completed' | 'sent_to_site';
   type: 'waybill' | 'return';
   createdAt: Date;
   updatedAt: Date;
@@ -40,7 +40,7 @@ export interface WaybillItem {
   assetName: string;
   quantity: number;
   returnedQuantity: number;
-  status: 'outstanding' | 'return_initiated' | 'return_completed' | 'lost' | 'damaged';
+  status: 'outstanding' | 'partial_returned' | 'return_completed' | 'lost' | 'damaged';
 }
 
 export interface QuickCheckout {
@@ -77,6 +77,7 @@ export interface Site {
   name: string;
   location: string;
   description?: string;
+  clientName?: string;
   contactPerson?: string;
   phone?: string;
   status: 'active' | 'inactive';
@@ -109,4 +110,20 @@ export interface Employee {
   status: 'active' | 'inactive';
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface SiteTransaction {
+  id: string;
+  siteId: string;
+  assetId: string;
+  assetName: string;
+  quantity: number;
+  type: 'in' | 'out'; // 'in' for materials coming to site, 'out' for materials leaving site
+  transactionType: 'waybill' | 'return'; // what caused this transaction
+  referenceId: string; // waybill id or return id
+  referenceType: 'waybill' | 'return_waybill';
+  condition?: 'good' | 'damaged' | 'missing'; // for returns
+  notes?: string;
+  createdAt: Date;
+  createdBy?: string; // user who performed the action
 }

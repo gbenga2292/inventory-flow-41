@@ -12,12 +12,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Waybill, Site } from "@/types/asset";
-import { Search, Eye, RotateCcw, FileText, Trash2, Send } from "lucide-react";
+import { Search, Eye, RotateCcw, FileText, Trash2, Send, Edit } from "lucide-react";
 
 interface WaybillListProps {
   waybills: Waybill[];
   sites: Site[];
   onViewWaybill: (waybill: Waybill) => void;
+  onEditWaybill?: (waybill: Waybill) => void;
   onInitiateReturn?: (waybill: Waybill) => void;
   onProcessReturn?: (returnData: any) => void;
   onDeleteWaybill?: (waybill: Waybill) => void;
@@ -25,7 +26,7 @@ interface WaybillListProps {
   disableDelete?: boolean;
 }
 
-export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite, disableDelete }: WaybillListProps) => {
+export const WaybillList = ({ waybills, sites, onViewWaybill, onEditWaybill, onInitiateReturn, onProcessReturn, onDeleteWaybill, onSentToSite, disableDelete }: WaybillListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -40,8 +41,8 @@ export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, 
         return <Badge className="bg-gradient-warning text-warning-foreground">Outstanding</Badge>;
       case 'sent_to_site':
         return <Badge className="bg-blue-500 text-white">Sent to Site</Badge>;
-      case 'return_initiated':
-        return <Badge className="bg-primary">Return Initiated</Badge>;
+      case 'partial_returned':
+        return <Badge className="bg-orange-500 text-white">Partial Return</Badge>;
       case 'return_completed':
         return <Badge className="bg-gradient-success">Returned</Badge>;
     }
@@ -58,6 +59,20 @@ export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, 
   const getSiteName = (siteId: string) => {
     const site = sites.find(s => s.id === siteId);
     return site ? site.name : 'Unknown Site';
+  };
+
+  const getFrom = (waybill: Waybill) => {
+    if (waybill.type === 'waybill') {
+      return 'DCEL Warehouse';
+    }
+    return getSiteName(waybill.siteId);
+  };
+
+  const getTo = (waybill: Waybill) => {
+    if (waybill.type === 'waybill') {
+      return getSiteName(waybill.siteId);
+    }
+    return 'DCEL Warehouse';
   };
 
   return (
@@ -96,9 +111,10 @@ export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, 
                 <TableRow>
                   <TableHead className="w-[100px]">Waybill ID</TableHead>
                   <TableHead>Driver</TableHead>
+                  <TableHead className="w-[150px]">From</TableHead>
                   <TableHead className="w-[120px]">Vehicle</TableHead>
                   <TableHead className="w-[120px]">Issue Date</TableHead>
-                  <TableHead className="w-[120px]">Sent to</TableHead>
+                  <TableHead className="w-[150px]">To</TableHead>
                   <TableHead className="w-[120px]">Status</TableHead>
                   <TableHead className="w-[150px]">Items</TableHead>
                   <TableHead className="w-[100px]">Actions</TableHead>
@@ -107,11 +123,12 @@ export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, 
               <TableBody>
                 {filteredWaybills.map((waybill) => (
                   <TableRow key={waybill.id} className="hover:bg-muted/50">
-                    <TableCell className="font-medium">WB{waybill.id}</TableCell>
+                    <TableCell className="font-medium">{waybill.id}</TableCell>
                     <TableCell>{waybill.driverName}</TableCell>
+                    <TableCell>{getFrom(waybill)}</TableCell>
                     <TableCell>{waybill.vehicle}</TableCell>
                     <TableCell>{waybill.issueDate.toLocaleDateString()}</TableCell>
-                    <TableCell>{getSiteName(waybill.siteId)}</TableCell>
+                    <TableCell>{getTo(waybill)}</TableCell>
                     <TableCell>{getStatusBadge(waybill.status)}</TableCell>
                     <TableCell className="text-sm max-w-[150px] truncate">
                       {getItemsSummary(waybill.items)}
@@ -125,6 +142,16 @@ export const WaybillList = ({ waybills, sites, onViewWaybill, onInitiateReturn, 
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
+                      {onEditWaybill && waybill.status !== 'sent_to_site' && (
+                        <Button
+                          onClick={() => onEditWaybill(waybill)}
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      )}
                       {waybill.type === 'waybill' && waybill.status === 'outstanding' && onSentToSite && (
                         <Button
                           onClick={() => onSentToSite(waybill)}

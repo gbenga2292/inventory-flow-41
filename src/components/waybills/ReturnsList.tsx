@@ -1,4 +1,4 @@
-import { useState } from "react";
+ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,17 +12,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Waybill, Site } from "@/types/asset";
+import { Search, Eye, RotateCcw, FileText, Trash2, Edit } from "lucide-react";
 import { Search, Eye, RotateCcw, FileText, Trash2 } from "lucide-react";
 
 interface ReturnsListProps {
   waybills: Waybill[];
   sites: Site[];
   onViewWaybill: (waybill: Waybill) => void;
+  onEditWaybill?: (waybill: Waybill) => void;
   onProcessReturn?: (returnData: any) => void;
   onDeleteWaybill?: (waybill: Waybill) => void;
 }
 
-export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, onDeleteWaybill }: ReturnsListProps) => {
+export const ReturnsList = ({ waybills, sites, onViewWaybill, onEditWaybill, onProcessReturn, onDeleteWaybill }: ReturnsListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredWaybills = waybills.filter(waybill =>
@@ -35,10 +37,12 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
     switch (status) {
       case 'outstanding':
         return <Badge className="bg-gradient-warning text-warning-foreground">Outstanding</Badge>;
-      case 'return_initiated':
-        return <Badge className="bg-primary">Return Initiated</Badge>;
+      case p:
+        return <Badge className="bg-orange-500 text-white">Partial Return</Badge>;
       case 'return_completed':
         return <Badge className="bg-gradient-success">Returned</Badge>;
+      case 'sent_to_site':
+        return <Badge className="bg-blue-500 text-white">Sent to Site</Badge>;
     }
   };
 
@@ -53,6 +57,10 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
   const getSiteName = (siteId: string) => {
     const site = sites.find(s => s.id === siteId);
     return site ? site.name : 'Unknown Site';
+  };
+
+  const getTo = () => {
+    return 'DCEL Warehouse';
   };
 
   return (
@@ -91,6 +99,7 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
                 <TableRow>
                   <TableHead className="w-[100px]">Return ID</TableHead>
                   <TableHead>Driver</TableHead>
+                  <TableHead className="w-[150px]">To</TableHead>
                   <TableHead className="w-[120px]">Vehicle</TableHead>
                   <TableHead className="w-[120px]">Issue Date</TableHead>
                   <TableHead className="w-[120px]">Return From</TableHead>
@@ -102,8 +111,9 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
               <TableBody>
                 {filteredWaybills.map((waybill) => (
                   <TableRow key={waybill.id} className="hover:bg-muted/50">
-                    <TableCell className="font-medium">RB{waybill.id}</TableCell>
+                    <TableCell className="font-medium">{waybill.id}</TableCell>
                     <TableCell>{waybill.driverName}</TableCell>
+                    <TableCell>{getTo()}</TableCell>
                     <TableCell>{waybill.vehicle}</TableCell>
                     <TableCell>{waybill.issueDate.toLocaleDateString()}</TableCell>
                     <TableCell>{getSiteName(waybill.siteId)}</TableCell>
@@ -120,6 +130,16 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
+                      {waybill.status === 'outstanding' && onEditWaybill && (
+                        <Button
+                          onClick={() => onEditWaybill(waybill)}
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                        >
+                  </TableRow>
+                ))}
+                      )}
                       {waybill.status === 'outstanding' && onProcessReturn && (
                         <Button
                           onClick={() => onProcessReturn({ waybillId: waybill.id, items: waybill.items })}
@@ -142,8 +162,6 @@ export const ReturnsList = ({ waybills, sites, onViewWaybill, onProcessReturn, o
                         </Button>
                       )}
                     </TableCell>
-                  </TableRow>
-                ))}
               </TableBody>
             </Table>
           </div>
